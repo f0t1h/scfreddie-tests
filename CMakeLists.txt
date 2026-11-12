@@ -22,6 +22,7 @@ enable_testing()
 add_executable(freddie-tests
   tests/test_main.cpp tests/test_cigar.cpp tests/test_polya.cpp tests/test_block_graph.cpp
   tests/test_canon_matrix.cpp tests/test_ilp.cpp tests/test_parity.cpp tests/test_review_fixes.cpp
+  tests/test_compatible_reads.cpp
 )
 target_link_libraries(freddie-tests PRIVATE freddie doctest::doctest)
 # freddie-core sets the run path to its dependency prefix for its own targets only; use the same directory here.
