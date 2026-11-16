@@ -22,7 +22,7 @@ enable_testing()
 add_executable(freddie-tests
   tests/test_main.cpp tests/test_cigar.cpp tests/test_polya.cpp tests/test_block_graph.cpp
   tests/test_canon_matrix.cpp tests/test_ilp.cpp tests/test_parity.cpp tests/test_review_fixes.cpp
-  tests/test_compatible_reads.cpp tests/test_truncation_coverage.cpp
+  tests/test_compatible_reads.cpp tests/test_truncation_coverage.cpp tests/test_resolve_capped.cpp
   tests/test_extend_overhang.cpp tests/test_isoform_cap.cpp
 )
 target_link_libraries(freddie-tests PRIVATE freddie doctest::doctest)
