@@ -1,4 +1,8 @@
+#include <algorithm>
 #include <cstdint>
+#include <map>
+#include <numeric>
+#include <random>
 #include <string>
 #include <utility>
 #include <vector>
@@ -55,9 +59,57 @@ std::vector<Read> bridge_reads() {
     return reads;
 }
 
+// Tints by definition, without blocks: exons that overlap or touch belong together, and
+// so do the exons of one read. Groups ordered by their leftmost exon, reads ascending.
+std::vector<std::vector<uint32_t>> tints_by_definition(const std::vector<Read>& reads) {
+    struct Exon {
+        int32_t s, e;
+        uint32_t read;
+    };
+    std::vector<Exon> exons;
+    for (uint32_t r = 0; r < reads.size(); ++r) {
+        for (const PairedInterval& pe : reads[r].exons) {
+            exons.push_back({pe.target.start, pe.target.end, r});
+        }
+    }
+    std::vector<uint32_t> parent(exons.size());
+    std::iota(parent.begin(), parent.end(), 0u);
+    const auto find = [&](uint32_t x) {
+        while (parent[x] != x) {
+            x = parent[x];
+        }
+        return x;
+    };
+    for (uint32_t i = 0; i < exons.size(); ++i) {
+        for (uint32_t j = i + 1; j < exons.size(); ++j) {
+            if (exons[i].read == exons[j].read || (exons[i].s <= exons[j].e && exons[j].s <= exons[i].e)) {
+                parent[find(i)] = find(j);
+            }
+        }
+    }
+    std::map<uint32_t, std::pair<int32_t, std::vector<uint32_t>>> comps;   // root -> leftmost start, reads
+    for (uint32_t i = 0; i < exons.size(); ++i) {
+        auto [it, fresh] = comps.try_emplace(find(i), exons[i].s, std::vector<uint32_t>{});
+        it->second.first = std::min(it->second.first, exons[i].s);
+        it->second.second.push_back(exons[i].read);
+    }
+    std::vector<std::pair<int32_t, std::vector<uint32_t>>> ordered;
+    for (auto& [root, comp] : comps) {
+        std::sort(comp.second.begin(), comp.second.end());
+        comp.second.erase(std::unique(comp.second.begin(), comp.second.end()), comp.second.end());
+        ordered.push_back(std::move(comp));
+    }
+    std::sort(ordered.begin(), ordered.end());
+    std::vector<std::vector<uint32_t>> out;
+    for (auto& [start, members] : ordered) {
+        out.push_back(std::move(members));
+    }
+    return out;
+}
+
 }  // namespace
 
-TEST_CASE("BlockGraph::build blocks, edges and per-read coverage") {
+TEST_CASE("BlockGraph::build blocks and per-read coverage") {
     const std::vector<Read> reads = bridge_reads();
     const freddie::BlockGraph g = freddie::BlockGraph::build(reads);
 
@@ -67,24 +119,76 @@ TEST_CASE("BlockGraph::build blocks, edges and per-read coverage") {
     CHECK(g.blocks[2] == (Interval{500, 600}));
     CHECK(g.blocks[3] == (Interval{700, 800}));
 
-    // Edges are (a<b)-sorted and weighted by the number of distinct reads spanning them.
-    REQUIRE(g.edges.size() == 3);
-    CHECK(g.edges[0].a == 0);
-    CHECK(g.edges[0].b == 1);
-    CHECK(g.edges[0].weight == 3);
-    CHECK(g.edges[1].a == 0);
-    CHECK(g.edges[1].b == 3);
-    CHECK(g.edges[1].weight == 1);
-    CHECK(g.edges[2].a == 2);
-    CHECK(g.edges[2].b == 3);
-    CHECK(g.edges[2].weight == 3);
-
-    // The bridge read covers 100 bases of block 0 and 95 of block 3.
+    // A gene-A read covers blocks 0 and 1; the bridge read covers blocks 0 and 3.
+    REQUIRE(g.n_reads() == 7);
+    REQUIRE(g.cov_start[1] - g.cov_start[0] == 2);
+    CHECK(g.cov_block[g.cov_start[0]] == 0);
+    CHECK(g.cov_block[g.cov_start[0] + 1] == 1);
     REQUIRE(g.cov_start[7] - g.cov_start[6] == 2);
     CHECK(g.cov_block[g.cov_start[6]] == 0);
-    CHECK(g.cov_bases[g.cov_start[6]] == 100);
     CHECK(g.cov_block[g.cov_start[6] + 1] == 3);
-    CHECK(g.cov_bases[g.cov_start[6] + 1] == 95);
+}
+
+TEST_CASE("BlockGraph::build lists a block once for a read with several exons in it") {
+    const std::vector<Read> reads = {make_read(0, {{0, 100}}), make_read(1, {{0, 40}, {60, 100}, {200, 300}})};
+    const freddie::BlockGraph g = freddie::BlockGraph::build(reads);
+    REQUIRE(g.n_blocks() == 2);
+    REQUIRE(g.cov_start[2] - g.cov_start[1] == 2);
+    CHECK(g.cov_block[g.cov_start[1]] == 0);
+    CHECK(g.cov_block[g.cov_start[1] + 1] == 1);
+}
+
+TEST_CASE("partition_group: a read links every block it covers") {
+    const std::vector<Read> reads = {make_read(0, {{0, 100}}), make_read(1, {{200, 300}}), make_read(2, {{400, 500}}),
+                                     make_read(3, {{0, 100}, {200, 300}, {400, 500}})};
+    CHECK(groups_of(freddie::partition_group(reads, freddie::TintParams{})) ==
+          std::vector<std::vector<uint32_t>>({{0, 1, 2, 3}}));
+}
+
+TEST_CASE("partition_group: links chain through reads that share a block") {
+    const std::vector<Read> reads = {make_read(0, {{0, 100}, {200, 300}}), make_read(1, {{200, 300}, {400, 500}}),
+                                     make_read(2, {{400, 500}, {600, 700}}), make_read(3, {{900, 1000}})};
+    CHECK(groups_of(freddie::partition_group(reads, freddie::TintParams{})) ==
+          std::vector<std::vector<uint32_t>>({{0, 1, 2}, {3}}));
+}
+
+TEST_CASE("partition_group: a block lying between two linked blocks stays apart unless a read covers it") {
+    const std::vector<Read> reads = {make_read(0, {{0, 100}, {400, 500}}), make_read(1, {{200, 300}}),
+                                     make_read(2, {{400, 500}})};
+    CHECK(groups_of(freddie::partition_group(reads, freddie::TintParams{})) ==
+          std::vector<std::vector<uint32_t>>({{0, 2}, {1}}));
+}
+
+TEST_CASE("partition_group: tints equal the components of overlapping exons and shared reads on random read sets") {
+    std::mt19937 rng(1);
+    const auto below = [&](uint32_t n) { return static_cast<int32_t>(rng() % n); };
+    int several_tints = 0;
+    int long_reads = 0;
+    for (int trial = 0; trial < 500; ++trial) {
+        std::vector<Read> reads;
+        const int n_reads = 1 + below(10);
+        for (int r = 0; r < n_reads; ++r) {
+            std::vector<std::pair<int32_t, int32_t>> exons;
+            int32_t pos = below(150);
+            const int n_exons = 1 + below(5);
+            for (int x = 0; x < n_exons; ++x) {
+                const int32_t len = 1 + below(8);
+                exons.emplace_back(pos, pos + len);
+                pos += len + 1 + below(20);
+            }
+            if (n_exons >= 3) {
+                ++long_reads;
+            }
+            reads.push_back(make_read(static_cast<uint32_t>(r), std::move(exons)));
+        }
+        const std::vector<std::vector<uint32_t>> expected = tints_by_definition(reads);
+        if (expected.size() > 1) {
+            ++several_tints;
+        }
+        CHECK(groups_of(freddie::partition_group(reads, freddie::TintParams{})) == expected);
+    }
+    CHECK(several_tints > 50);
+    CHECK(long_reads > 50);
 }
 
 TEST_CASE("partition_group: one bridge read links two genes into one tint (single linkage, as Python)") {
