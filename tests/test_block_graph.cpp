@@ -87,21 +87,10 @@ TEST_CASE("BlockGraph::build blocks, edges and per-read coverage") {
     CHECK(g.cov_bases[g.cov_start[6] + 1] == 95);
 }
 
-TEST_CASE("partition_group: junction support decides where a bridge read lands") {
+TEST_CASE("partition_group: one bridge read links two genes into one tint (single linkage, as Python)") {
     const std::vector<Read> reads = bridge_reads();
-
-    SUBCASE("min_junction_reads = 1 is plain single linkage: one tint") {
-        freddie::TintParams p;
-        p.min_junction_reads = 1;
-        CHECK(groups_of(freddie::partition_group(reads, p)) ==
-              std::vector<std::vector<uint32_t>>({{0, 1, 2, 3, 4, 5, 6}}));
-    }
-    SUBCASE("min_junction_reads = 2 cuts the bridge; it joins the side it covers most") {
-        freddie::TintParams p;
-        p.min_junction_reads = 2;
-        CHECK(groups_of(freddie::partition_group(reads, p)) ==
-              std::vector<std::vector<uint32_t>>({{0, 1, 2, 6}, {3, 4, 5}}));
-    }
+    CHECK(groups_of(freddie::partition_group(reads, freddie::TintParams{})) ==
+          std::vector<std::vector<uint32_t>>({{0, 1, 2, 3, 4, 5, 6}}));
 }
 
 TEST_CASE("partition_group: touching exon intervals are one block, hence one tint") {
