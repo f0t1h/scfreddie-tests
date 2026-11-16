@@ -37,8 +37,8 @@ build/freddie-core/freddie-core split --legacy -b reads.bam --rname-to-celltypes
 cmp py_split.jsonl cpp_split.jsonl
 ```
 
-The Python ILP is slow on large tints. Pass the same `--max-reads N` to both `run` commands to skip tints with
-more than N reads.
+The Python ILP is slow on large tints. Pass the same `--contig` to both `run` commands to compare one contig at a
+time.
 
 ## Layout
 

@@ -26,7 +26,6 @@ def add_split_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--cigar-max-del", type=int, default=20)
     parser.add_argument("--polyA-min-len", type=int, default=10)
     parser.add_argument("--polyA-scores", default="1,-2")
-    parser.add_argument("--max-reads", type=int, default=None)
     parser.add_argument("-o", "--output", default="")
 
 
@@ -47,8 +46,7 @@ def make_split(args) -> FredSplit:
 
 
 def iter_tints(args):
-    """Yield Tints exactly like FredSplit.generate_all_tints (tids in genome order),
-    skipping (but still numbering) tints larger than --max-reads."""
+    """Yield Tints exactly like FredSplit.generate_all_tints (tids in genome order)."""
     split = make_split(args)
     tid = 0
     read_index = 0
@@ -56,11 +54,8 @@ def iter_tints(args):
         for reads in split.overlapping_reads(split.sam, contig.name, read_index):
             read_index += len(reads)
             for tint_reads in split.get_tints(reads):
-                tint = Tint(contig=contig.name, reads=tint_reads, tid=tid)
+                yield Tint(contig=contig.name, reads=tint_reads, tid=tid)
                 tid += 1
-                if args.max_reads is not None and len(tint.reads) > args.max_reads:
-                    continue
-                yield tint
 
 
 def dumps(obj) -> str:

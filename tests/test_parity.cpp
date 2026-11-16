@@ -40,10 +40,11 @@ TEST_CASE("ilp: compact and legacy models agree on every fixture tint (<= 100 re
     params.bam = FREDDIE_TEST_DATA_DIR "/fixture.bam";
     params.celltypes = FREDDIE_TEST_DATA_DIR "/fixture.celltypes.tsv";
     params.legacy = true;   // the grouping the oracle produces
-    params.max_reads = 100;
     Progress progress;
     std::vector<Tint> tints;
-    for_each_tint(params, bam, cts, progress, [&](Tint&& t) { tints.push_back(std::move(t)); });
+    for_each_tint(params, bam, cts, progress, [&](Tint&& t) {
+        if (t.reads.size() <= 100) tints.push_back(std::move(t));
+    });
     REQUIRE(tints.size() >= 20);
 
     const std::unique_ptr<Solver> solver = make_solver(SolverKind::highs);
@@ -78,11 +79,10 @@ TEST_CASE("isoforms: capped rounds keep reads disjoint and isoforms supported" *
     PipelineParams params;
     params.bam = FREDDIE_TEST_DATA_DIR "/fixture.bam";
     params.celltypes = FREDDIE_TEST_DATA_DIR "/fixture.celltypes.tsv";
-    params.max_reads = 200;
     Progress progress;
     std::vector<Tint> tints;
     for_each_tint(params, bam, cts, progress, [&](Tint&& t) {
-        if (t.reads.size() > 50) tints.push_back(std::move(t));
+        if (t.reads.size() > 50 && t.reads.size() <= 200) tints.push_back(std::move(t));
     });
     REQUIRE(!tints.empty());
 
@@ -114,11 +114,10 @@ TEST_CASE("solver: a time-limited solve returns its incumbent as Feasible" * doc
     PipelineParams params;
     params.bam = FREDDIE_TEST_DATA_DIR "/fixture.bam";
     params.celltypes = FREDDIE_TEST_DATA_DIR "/fixture.celltypes.tsv";
-    params.max_reads = 200;
     Progress progress;
     std::vector<Tint> tints;
     for_each_tint(params, bam, cts, progress, [&](Tint&& t) {
-        if (t.reads.size() > 100) tints.push_back(std::move(t));
+        if (t.reads.size() > 100 && t.reads.size() <= 200) tints.push_back(std::move(t));
     });
     REQUIRE(!tints.empty());
     const Tint& t = tints.front();

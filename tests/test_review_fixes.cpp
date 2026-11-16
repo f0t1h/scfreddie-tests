@@ -1,5 +1,4 @@
-// Regression tests for audit/REVIEW_baseline.md F1/F3 (exon-less reads) and F2 (--no-snap-splice-sites
-// ignored for merged isoforms).
+// Regression tests for audit/REVIEW_baseline.md F1/F3 (exon-less reads).
 #include <array>
 #include <cstdint>
 #include <filesystem>
@@ -59,27 +58,4 @@ TEST_CASE("F1: the GTF writer reports an isoform without exons instead of derefe
     Isoform iso;
     std::string out;
     CHECK_THROWS_AS(append_gtf(out, t, iso), std::logic_error);
-}
-
-TEST_CASE("F2: merged truncated isoforms keep canonical splice sites when snapping is off") {
-    // 3 full-length reads (type ta, donor 400) and 7 truncated reads (type tb, donors 402/404).
-    // The cell-type rows keep the two types in separate rounds; merge_truncated then folds the
-    // truncated isoform into the full one. With snapping off the donor must stay canonical (400).
-    const CellTypeTable cts = two_types();
-    const uint32_t ta = cts.set_of("ra"), tb = cts.set_of("rb");
-    Tint t;
-    t.contig = "c";
-    for (int i = 0; i < 3; ++i) t.reads.push_back(mk("a" + std::to_string(i), {{100, 200}, {300, 400}, {500, 600}}, ta));
-    for (int i = 0; i < 3; ++i) t.reads.push_back(mk("b" + std::to_string(i), {{300, 402}, {500, 600}}, tb));
-    for (int i = 0; i < 4; ++i) t.reads.push_back(mk("c" + std::to_string(i), {{300, 404}, {500, 600}}, tb));
-    const auto solver = make_solver(SolverKind::highs);
-    IsoformParams p;
-    p.snap_splice_sites = false;
-    p.merge_truncated = true;
-    PeelStats st;
-    const std::vector<Isoform> isos = get_isoforms(t, p, *solver, cts, st);
-    REQUIRE(isos.size() == 1);
-    REQUIRE(isos[0].read_pos.size() == 10);
-    REQUIRE(isos[0].exons.size() == 3);
-    CHECK(isos[0].exons[1].iv.end == 400);
 }

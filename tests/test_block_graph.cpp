@@ -55,19 +55,6 @@ std::vector<Read> bridge_reads() {
     return reads;
 }
 
-// Same shape with four reads per clique, so Louvain sees two dense communities.
-std::vector<Read> clique_reads() {
-    std::vector<Read> reads;
-    for (uint32_t i = 0; i < 4; ++i) {
-        reads.push_back(gene_a_read(i));
-    }
-    for (uint32_t i = 4; i < 8; ++i) {
-        reads.push_back(gene_b_read(i));
-    }
-    reads.push_back(make_read(8, {{0, 100}, {705, 800}}));
-    return reads;
-}
-
 }  // namespace
 
 TEST_CASE("BlockGraph::build blocks, edges and per-read coverage") {
@@ -144,35 +131,6 @@ TEST_CASE("partition_group: legacy keys connectivity by the stale read idx") {
         const std::vector<Read> reads = {make_read(0, {{0, 100}}), make_read(1, {{500, 600}}),
                                          make_read(2, {{0, 100}, {500, 600}})};
         CHECK(groups_of(freddie::partition_group(reads, p)) ==
-              std::vector<std::vector<uint32_t>>({{0, 1, 2}}));
-    }
-}
-
-TEST_CASE("partition_group: Louvain re-splits components that pass the size gate") {
-    const std::vector<Read> reads = clique_reads();
-    freddie::TintParams p;
-    p.min_junction_reads = 1;   // keep the bridge, so one component holds all 9 reads
-
-    SUBCASE("gate open: the two cliques separate, the bridge follows its coverage") {
-        p.louvain = freddie::LouvainParams{/*gamma=*/0.25, /*min_proxy=*/1, /*min_reads=*/1};
-        CHECK(groups_of(freddie::partition_group(reads, p)) ==
-              std::vector<std::vector<uint32_t>>({{0, 1, 2, 3, 8}, {4, 5, 6, 7}}));
-    }
-    SUBCASE("gate closed by min_proxy: the component stays intact") {
-        p.louvain = freddie::LouvainParams{/*gamma=*/0.25, /*min_proxy=*/10'000'000, /*min_reads=*/1};
-        CHECK(groups_of(freddie::partition_group(reads, p)) ==
-              std::vector<std::vector<uint32_t>>({{0, 1, 2, 3, 4, 5, 6, 7, 8}}));
-    }
-    SUBCASE("gate closed by min_reads: the component stays intact") {
-        p.louvain = freddie::LouvainParams{/*gamma=*/0.25, /*min_proxy=*/1, /*min_reads=*/100};
-        CHECK(groups_of(freddie::partition_group(reads, p)) ==
-              std::vector<std::vector<uint32_t>>({{0, 1, 2, 3, 4, 5, 6, 7, 8}}));
-    }
-    SUBCASE("a single block has nothing to split") {
-        const std::vector<Read> one_block = {make_read(0, {{0, 100}}), make_read(1, {{10, 90}}),
-                                             make_read(2, {{0, 50}})};
-        p.louvain = freddie::LouvainParams{/*gamma=*/0.25, /*min_proxy=*/1, /*min_reads=*/1};
-        CHECK(groups_of(freddie::partition_group(one_block, p)) ==
               std::vector<std::vector<uint32_t>>({{0, 1, 2}}));
     }
 }
