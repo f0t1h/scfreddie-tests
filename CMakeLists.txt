@@ -24,7 +24,7 @@ add_executable(freddie-tests
   tests/test_canon_matrix.cpp tests/test_ilp.cpp tests/test_parity.cpp tests/test_review_fixes.cpp
   tests/test_compatible_reads.cpp tests/test_keep_supported_sites.cpp tests/test_truncation_coverage.cpp tests/test_resolve_capped.cpp
   tests/test_extend_overhang.cpp tests/test_isoform_cap.cpp tests/test_tags.cpp tests/test_cell_matrix.cpp
-  tests/test_putagene_cli.cpp tests/test_molecule_support.cpp
+  tests/test_putagene_cli.cpp tests/test_molecule_support.cpp tests/test_molecule_matrix.cpp
 )
 target_link_libraries(freddie-tests PRIVATE freddie doctest::doctest)
 # freddie-core sets the run path to its dependency prefix for its own targets only; use the same directory here.
