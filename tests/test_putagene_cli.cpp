@@ -70,6 +70,20 @@ TEST_CASE("putagene writes the three files, with one locus per tint of split") {
     CHECK(lines(jsonl) == lines(prefix + ".loci.tsv") - 1);
 }
 
+TEST_CASE("putagene counts a copy whose UMI was read with one error once") {
+    // One cell, one tint: a UMI, a copy with a substituted base, a copy with a lost base, and an unrelated UMI.
+    const std::string sam = std::string(kSamHeader) + sam_line("a", 1001, "CB:Z:c1\tUB:Z:ACGTTGCA") +
+                            sam_line("b", 1003, "CB:Z:c1\tUB:Z:ACGATGCA") + sam_line("c", 1005, "CB:Z:c1\tUB:Z:ACTTGCAT") +
+                            sam_line("d", 1007, "CB:Z:c1\tUB:Z:TTTTTTTT");
+    const testutil::TempBam tmp("cli_umi", sam);
+    const std::string prefix = (tmp.dir() / "out").string();
+    REQUIRE(freddie_core("putagene -b " + tmp.path().string() + " -o " + prefix + " --no-progress") == 0);
+    CHECK(slurp(prefix + ".matrix.mtx") == "%%MatrixMarket matrix coordinate integer general\n%\n1 1 1\n"
+                                           "1 1 2\n");
+    CHECK(slurp(prefix + ".loci.tsv") == "locus_id\tcontig\tstart\tend\tstrand\tread_support\n"
+                                         "chrA_0\tchrA\t1000\t1056\t.\t4\n");
+}
+
 TEST_CASE("putagene takes other tag names and rejects names that are not two characters") {
     const testutil::TempBam tmp("cli_tags", two_tints("XC", "XM"));
     const std::string bam = tmp.path().string();
