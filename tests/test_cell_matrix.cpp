@@ -205,7 +205,7 @@ TEST_CASE("write_cell_matrix: loci are tints, untagged reads shape tints but are
     Progress progress;
     const std::filesystem::path prefix = tmp.dir() / "out";
 
-    const CellMatrixStats st = write_cell_matrix(params, CellMatrixParams{}, bam, progress, prefix);
+    const CellMatrixStats st = write_cell_matrix(params, bam, progress, prefix);
     CHECK(st.reads == 8);
     CHECK(st.without_cb == 1);
     CHECK(st.without_ub == 1);
@@ -247,9 +247,11 @@ TEST_CASE("write_cell_matrix reads other tag names") {
     const BamReader bam(tmp.path());
     PipelineParams params;
     params.bam = tmp.path();
+    params.read.cb_tag = "XC";
+    params.read.ub_tag = "XM";
     Progress progress;
     const std::filesystem::path prefix = tmp.dir() / "out";
-    const CellMatrixStats st = write_cell_matrix(params, CellMatrixParams{"XC", "XM"}, bam, progress, prefix);
+    const CellMatrixStats st = write_cell_matrix(params, bam, progress, prefix);
     CHECK(st.counted == 2);
     CHECK(st.molecules == 1);
     CHECK(slurp(prefix.string() + ".barcodes.tsv") == "c1\n");
@@ -264,7 +266,7 @@ TEST_CASE("write_cell_matrix fails and writes nothing when no read carries both 
     params.bam = tmp.path();
     Progress progress;
     const std::filesystem::path prefix = tmp.dir() / "out";
-    CHECK_THROWS_AS((void)write_cell_matrix(params, CellMatrixParams{}, bam, progress, prefix), std::runtime_error);
+    CHECK_THROWS_AS((void)write_cell_matrix(params, bam, progress, prefix), std::runtime_error);
     CHECK_FALSE(std::filesystem::exists(prefix.string() + ".loci.tsv"));
     CHECK_FALSE(std::filesystem::exists(prefix.string() + ".barcodes.tsv"));
     CHECK_FALSE(std::filesystem::exists(prefix.string() + ".matrix.mtx"));
@@ -278,6 +280,5 @@ TEST_CASE("write_cell_matrix refuses the --legacy tints") {
     params.bam = tmp.path();
     params.legacy = true;
     Progress progress;
-    CHECK_THROWS_AS((void)write_cell_matrix(params, CellMatrixParams{}, bam, progress, tmp.dir() / "out"),
-                    std::invalid_argument);
+    CHECK_THROWS_AS((void)write_cell_matrix(params, bam, progress, tmp.dir() / "out"), std::invalid_argument);
 }
