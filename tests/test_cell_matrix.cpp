@@ -48,9 +48,9 @@ std::string matrix_text(const CellMatrix& m) {
 
 TEST_CASE("CellMatrix numbers barcodes by first appearance") {
     CellMatrix m;
-    CHECK(m.barcode_id("GGG") == 0);
-    CHECK(m.barcode_id("AAA") == 1);
-    CHECK(m.barcode_id("GGG") == 0);
+    CHECK(m.barcodes().id("GGG") == 0);
+    CHECK(m.barcodes().id("AAA") == 1);
+    CHECK(m.barcodes().id("GGG") == 0);
     CHECK(m.n_barcodes() == 2);
     std::ostringstream out;
     m.write_barcodes(out);
@@ -59,8 +59,8 @@ TEST_CASE("CellMatrix numbers barcodes by first appearance") {
 
 TEST_CASE("CellMatrix counts each distinct barcode and UMI of a locus once") {
     CellMatrix m;
-    const uint32_t c0 = m.barcode_id("cell0");
-    const uint32_t c1 = m.barcode_id("cell1");
+    const uint32_t c0 = m.barcodes().id("cell0");
+    const uint32_t c1 = m.barcodes().id("cell1");
 
     // Locus 0: cell1 has one molecule seen three times and a second one; cell0 has the first UMI too.
     std::vector<TaggedRead> locus0 = {{c1, "ACGT"}, {c0, "ACGT"}, {c1, "ACGT"}, {c1, "TTTT"}, {c1, "ACGT"}};
@@ -116,7 +116,7 @@ namespace {
 // Molecules counted for one cell in one locus from the given UMIs, one read each.
 uint64_t molecules_of(std::vector<std::string> umis) {
     CellMatrix m;
-    const uint32_t c = m.barcode_id("cell");
+    const uint32_t c = m.barcodes().id("cell");
     std::vector<TaggedRead> reads;
     for (const std::string& u : umis) reads.push_back({c, u});
     return m.add_locus(reads);
@@ -167,8 +167,8 @@ TEST_CASE("CellMatrix: the number of molecules does not depend on the order of t
 
 TEST_CASE("CellMatrix joins UMIs only within one barcode and one locus, and reports what it joined") {
     CellMatrix m;
-    const uint32_t c0 = m.barcode_id("cell0");
-    const uint32_t c1 = m.barcode_id("cell1");
+    const uint32_t c0 = m.barcodes().id("cell0");
+    const uint32_t c1 = m.barcodes().id("cell1");
     // One error apart, but in two cells: two molecules. cell1 also has a copy read with an error: one molecule.
     std::vector<TaggedRead> locus0 = {{c0, "ACGTTGCA"}, {c1, "ACGATGCA"}, {c1, "ACGAAGCA"}, {c1, "GGGGCCCC"}};
     CHECK(m.add_locus(locus0) == 3);
