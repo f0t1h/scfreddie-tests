@@ -82,7 +82,7 @@ TEST_CASE("for_each_group streams the overlap groups of the selected contigs wit
                             sam_line("c", 0, "chrA", 9001, "50M", bases(50)) + "\n" +      // its own group
                             sam_line("s", 0, "chrS", 101, "50M", bases(50)) + "\n";        // contig under 1 Mb: not read
     const testutil::TempBam tmp("groups", sam);
-    const BamReader bam(tmp.path());
+    BamReader bam(tmp.path());
     PipelineParams params;
     params.bam = tmp.path();
     const CellTypeTable cts;

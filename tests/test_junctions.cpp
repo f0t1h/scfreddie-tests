@@ -93,7 +93,8 @@ int freddie_core(const std::string& args) {
 TEST_CASE("write_read_junctions: introns of primary alignments with MAPQ >= 1, strand by majority, genome order") {
     const testutil::TempBam tmp("junctions", reads());
     std::ostringstream out;
-    const JunctionStats s = write_read_junctions(BamReader(tmp.path()), out);
+    BamReader bam(tmp.path());
+    const JunctionStats s = write_read_junctions(bam, out);
     CHECK(out.str() == kExpected);
     CHECK(s.junctions == 7);
     CHECK(s.alignments == 10);   // every primary MAPQ >= 1 alignment but `deletion`
@@ -102,7 +103,8 @@ TEST_CASE("write_read_junctions: introns of primary alignments with MAPQ >= 1, s
 TEST_CASE("write_read_junctions writes nothing without introns") {
     const testutil::TempBam tmp("junctions_none", std::string(kSamHeader) + sam_line("a", 0, "chrA", 1001, 60, "30M"));
     std::ostringstream out;
-    CHECK(write_read_junctions(BamReader(tmp.path()), out).junctions == 0);
+    BamReader bam(tmp.path());
+    CHECK(write_read_junctions(bam, out).junctions == 0);
     CHECK(out.str().empty());
 }
 

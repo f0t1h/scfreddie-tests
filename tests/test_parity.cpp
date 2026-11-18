@@ -33,7 +33,7 @@ bool fixture_missing() {
 
 TEST_CASE("ilp: compact and legacy models agree on every fixture tint (<= 100 reads)" *
           doctest::skip(fixture_missing())) {
-    const BamReader bam(FREDDIE_TEST_DATA_DIR "/fixture.bam");
+    BamReader bam(FREDDIE_TEST_DATA_DIR "/fixture.bam");
     const CellTypeTable cts = CellTypeTable::load(FREDDIE_TEST_DATA_DIR "/fixture.celltypes.tsv");
 
     PipelineParams params;
@@ -74,7 +74,7 @@ TEST_CASE("ilp: compact and legacy models agree on every fixture tint (<= 100 re
 }
 
 TEST_CASE("isoforms: capped rounds keep reads disjoint and isoforms supported" * doctest::skip(fixture_missing())) {
-    const BamReader bam(FREDDIE_TEST_DATA_DIR "/fixture.bam");
+    BamReader bam(FREDDIE_TEST_DATA_DIR "/fixture.bam");
     const CellTypeTable cts = CellTypeTable::load(FREDDIE_TEST_DATA_DIR "/fixture.celltypes.tsv");
     PipelineParams params;
     params.bam = FREDDIE_TEST_DATA_DIR "/fixture.bam";
@@ -109,7 +109,7 @@ TEST_CASE("solver: a time-limited solve returns its incumbent as Feasible" * doc
     // The 117-read tint of the default grouping needs over a second to prove
     // optimality; with a limit far below that the solver must still hand back the
     // incumbent, here the pipeline's start (the heaviest group alone).
-    const BamReader bam(FREDDIE_TEST_DATA_DIR "/fixture.bam");
+    BamReader bam(FREDDIE_TEST_DATA_DIR "/fixture.bam");
     const CellTypeTable cts = CellTypeTable::load(FREDDIE_TEST_DATA_DIR "/fixture.celltypes.tsv");
     PipelineParams params;
     params.bam = FREDDIE_TEST_DATA_DIR "/fixture.bam";

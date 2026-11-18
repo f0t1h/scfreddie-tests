@@ -60,7 +60,7 @@ struct RunOutput {
 
 RunOutput run(const std::filesystem::path& bam_path, PipelineParams params = {}) {
     params.bam = bam_path;
-    const BamReader bam(bam_path);
+    BamReader bam(bam_path);
     const CellTypeTable cts;
     Progress progress;
     RunOutput out;

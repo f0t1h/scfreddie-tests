@@ -65,7 +65,7 @@ int freddie_core(const std::string& args, const std::filesystem::path& err = "/d
 
 // Cell types of each read of the tints, by read name.
 std::map<std::string, std::string> cell_types_by_read(const PipelineParams& params, const CellTypeTable& cts) {
-    const BamReader bam(params.bam);
+    BamReader bam(params.bam);
     Progress progress;
     std::map<std::string, std::string> out;
     for_each_tint(params, bam, cts, progress, [&](Tint&& tint) {

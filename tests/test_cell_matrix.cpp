@@ -199,7 +199,7 @@ TEST_CASE("write_cell_matrix: loci are tints, untagged reads shape tints but are
                             sam_line("v", "chrA", 20001, "50M", 50) +
                             sam_line("s", "chrS", 101, "50M", 50, tags("c3", "GGGG"));
     const testutil::TempBam tmp("cell_matrix", sam);
-    const BamReader bam(tmp.path());
+    BamReader bam(tmp.path());
     PipelineParams params;
     params.bam = tmp.path();
     Progress progress;
@@ -244,7 +244,7 @@ TEST_CASE("write_cell_matrix reads other tag names") {
                             sam_line("a", "chrA", 1001, "50M", 50, "XC:Z:c1\tXM:Z:AAAA\tCB:Z:ignored\tUB:Z:ignored") +
                             sam_line("b", "chrA", 1011, "50M", 50, "XC:Z:c1\tXM:Z:AAAA");
     const testutil::TempBam tmp("cell_matrix_tags", sam);
-    const BamReader bam(tmp.path());
+    BamReader bam(tmp.path());
     PipelineParams params;
     params.bam = tmp.path();
     params.read.cb_tag = "XC";
@@ -261,7 +261,7 @@ TEST_CASE("write_cell_matrix fails and writes nothing when no read carries both 
     const std::string sam = std::string(kSamHeader) + sam_line("a", "chrA", 1001, "50M", 50, "CB:Z:c1") +
                             sam_line("b", "chrA", 1011, "50M", 50);
     const testutil::TempBam tmp("cell_matrix_untagged", sam);
-    const BamReader bam(tmp.path());
+    BamReader bam(tmp.path());
     PipelineParams params;
     params.bam = tmp.path();
     Progress progress;
@@ -275,7 +275,7 @@ TEST_CASE("write_cell_matrix fails and writes nothing when no read carries both 
 TEST_CASE("write_cell_matrix refuses the --legacy tints") {
     const std::string sam = std::string(kSamHeader) + sam_line("a", "chrA", 1001, "50M", 50, tags("c1", "AAAA"));
     const testutil::TempBam tmp("cell_matrix_legacy", sam);
-    const BamReader bam(tmp.path());
+    BamReader bam(tmp.path());
     PipelineParams params;
     params.bam = tmp.path();
     params.legacy = true;

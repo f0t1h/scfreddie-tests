@@ -113,7 +113,7 @@ TEST_CASE("CountMatrix writes rows in the order begun, empty rows included") {
 
 TEST_CASE("run_pipeline: the molecules of an isoform per barcode sum to its molecule_support") {
     const testutil::TempBam tmp("molecule_matrix_lib", three_isoforms());
-    const BamReader bam(tmp.path());
+    BamReader bam(tmp.path());
     const CellTypeTable cts;
     PipelineParams params;
     params.bam = tmp.path();
@@ -147,7 +147,7 @@ TEST_CASE("run_pipeline: the molecules of an isoform per barcode sum to its mole
 
 TEST_CASE("run_pipeline keeps no molecules per barcode unless asked, and none under --legacy") {
     const testutil::TempBam tmp("molecule_matrix_off", three_isoforms());
-    const BamReader bam(tmp.path());
+    BamReader bam(tmp.path());
     const CellTypeTable cts;
     for (const bool legacy : {false, true}) {
         PipelineParams params;
