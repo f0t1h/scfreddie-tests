@@ -90,6 +90,21 @@ TEST_CASE("ilp: infeasible model reports Infeasible") {
     CHECK(r.status == SolveStatus::Infeasible);
 }
 
+TEST_CASE("ilp: HiGHS throws on an option it rejects and on a malformed model") {
+    const std::unique_ptr<Solver> solver = make_solver(SolverKind::highs);
+    IlpModel ok;
+    ok.row().put(ok.add_binary(), 1.0).le(1.0);
+    SolveOptions bad_threads;
+    bad_threads.threads = -1;
+    CHECK_THROWS_WITH_AS(solver->solve(std::move(ok), bad_threads), "HiGHS: cannot set option threads",
+                         std::runtime_error);
+
+    IlpModel bad;
+    (void)bad.add_binary();
+    bad.row().put(5, 1.0).le(1.0);   // column 5 does not exist
+    CHECK_THROWS_WITH_AS(solver->solve(std::move(bad), SolveOptions{}), "HiGHS rejected the model", std::runtime_error);
+}
+
 TEST_CASE("ilp: compact and legacy builders reach the same optimum") {
     const CellTypeTable cts = scenario_celltypes();
     const IlpParams params;   // max_correction_len 20, max_correction_count 3
