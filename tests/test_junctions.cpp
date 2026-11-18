@@ -1,5 +1,6 @@
 // `freddie-core junctions`: the BED12 junction list of the second alignment pass (primary alignments with
-// MAPQ >= 1, every N operation, transcript strand by majority, '+' unless more reads are '-'; genome order).
+// MAPQ >= 1, every N operation, transcript strand by majority, junctions without a majority not written;
+// genome order).
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -45,7 +46,7 @@ std::string reads() {
     std::string sam = kSamHeader;
     // chrB
     sam += sam_line("tie_plus", 0, "chrB", 1001, 60, "100M200N100M", "ts:A:+");           // +
-    sam += sam_line("tie_minus", 16, "chrB", 1001, 60, "100M200N100M", "ts:A:+");         // reverse: -
+    sam += sam_line("tie_minus", 16, "chrB", 1001, 60, "100M200N100M", "ts:A:+");         // reverse: -; tie: not written
     sam += sam_line("deletion", 0, "chrB", 5001, 60, "50M20D50M", "ts:A:-");              // D is not an intron
     sam += sam_line("rev_rev", 16, "chrB", 9001, 60, "20M10D20M100N20M2I20M", "ts:A:-");  // reverse of -: +
     // chrA
@@ -53,7 +54,7 @@ std::string reads() {
     sam += sam_line("minus2", 16, "chrA", 2001, 60, "30M500N30M", "ts:A:+");
     sam += sam_line("plus1", 0, "chrA", 2001, 60, "30M500N30M", "ts:A:+");
     sam += sam_line("shorter", 0, "chrA", 2001, 60, "30M400N30M", "ts:A:+");
-    sam += sam_line("no_ts", 16, "chrA", 3001, 60, "10S40M100N40M5H");                    // no vote: +
+    sam += sam_line("no_ts", 16, "chrA", 3001, 60, "10S40M100N40M5H");                    // no vote: not written
     sam += sam_line("no_ts2", 0, "chrA", 3501, 60, "40M100N40M");                          // no vote
     sam += sam_line("minus3", 16, "chrA", 3501, 60, "40M100N40M", "ts:A:+");              // -
     sam += sam_line("mapq0", 0, "chrA", 4001, 0, "40M100N40M", "ts:A:-");
@@ -70,10 +71,9 @@ std::string bed_line(const std::string& contig, int start, int end, int i, char 
 }
 
 // Introns 0-based, half-open; contigs in header order (chrB, then chrA).
-const std::string kExpected = bed_line("chrB", 1100, 1300, 0, '+') + bed_line("chrB", 9050, 9150, 1, '+') +
-                              bed_line("chrA", 2030, 2430, 2, '+') + bed_line("chrA", 2030, 2530, 3, '-') +
-                              bed_line("chrA", 2560, 2860, 4, '-') + bed_line("chrA", 3040, 3140, 5, '+') +
-                              bed_line("chrA", 3540, 3640, 6, '-');
+const std::string kExpected = bed_line("chrB", 9050, 9150, 0, '+') + bed_line("chrA", 2030, 2430, 1, '+') +
+                              bed_line("chrA", 2030, 2530, 2, '-') + bed_line("chrA", 2560, 2860, 3, '-') +
+                              bed_line("chrA", 3540, 3640, 4, '-');
 
 std::string slurp(const std::filesystem::path& p) {
     std::ifstream in(p);
@@ -96,7 +96,7 @@ TEST_CASE("write_read_junctions: introns of primary alignments with MAPQ >= 1, s
     BamReader bam(tmp.path());
     const JunctionStats s = write_read_junctions(bam, out);
     CHECK(out.str() == kExpected);
-    CHECK(s.junctions == 7);
+    CHECK(s.junctions == 5);
     CHECK(s.alignments == 10);   // every primary MAPQ >= 1 alignment but `deletion`
 }
 
