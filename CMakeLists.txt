@@ -26,6 +26,7 @@ add_executable(freddie-tests
   tests/test_extend_overhang.cpp tests/test_isoform_cap.cpp tests/test_tags.cpp tests/test_cell_matrix.cpp
   tests/test_putagene_cli.cpp tests/test_molecule_support.cpp tests/test_molecule_matrix.cpp
   tests/test_barcode_celltypes.cpp
+  tests/test_junctions.cpp
 )
 target_link_libraries(freddie-tests PRIVATE freddie doctest::doctest)
 # freddie-core sets the run path to its dependency prefix for its own targets only; use the same directory here.
