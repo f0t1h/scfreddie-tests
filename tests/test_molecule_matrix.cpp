@@ -152,7 +152,7 @@ TEST_CASE("run_pipeline keeps no molecules per barcode unless asked, and none un
     for (const bool legacy : {false, true}) {
         PipelineParams params;
         params.bam = tmp.path();
-        params.legacy = legacy;
+        params.mode = legacy ? Mode::legacy : Mode::current;
         params.iso.count_cell_molecules = legacy;   // asked for under --legacy: there is nothing to count
         Progress progress;
         size_t n = 0;

@@ -56,16 +56,14 @@ TEST_CASE("isoform-cap: the default peels the 21st supported isoform the legacy 
     const CellTypeTable cts = one_type();
     const auto solver = make_solver(SolverKind::highs);
 
-    IsoformParams capped;
-    capped.legacy = true;             // Python's cap of 20
-    PeelStats sc;
-    const std::vector<Isoform> a = get_isoforms(t, capped, *solver, cts, sc);
+    PeelStats sc;   // Mode::legacy: Python's cap of 20
+    const std::vector<Isoform> a = get_isoforms(t, IsoformParams{}, Mode::legacy, *solver, cts, sc);
     REQUIRE(a.size() == 20);
     CHECK(sc.cap_tints == 1);
     CHECK(sc.cap_reads == 3);         // the 21st isoform's reads, left unassigned
 
     PeelStats su;
-    const std::vector<Isoform> b = get_isoforms(t, IsoformParams{}, *solver, cts, su);
+    const std::vector<Isoform> b = get_isoforms(t, IsoformParams{}, Mode::current, *solver, cts, su);
     REQUIRE(b.size() == 21);
     CHECK(su.cap_tints == 0);
     CHECK(su.cap_reads == 0);

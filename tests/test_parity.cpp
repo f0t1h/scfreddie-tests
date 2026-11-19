@@ -39,7 +39,7 @@ TEST_CASE("ilp: compact and legacy models agree on every fixture tint (<= 100 re
     PipelineParams params;
     params.bam = FREDDIE_TEST_DATA_DIR "/fixture.bam";
     params.celltypes = FREDDIE_TEST_DATA_DIR "/fixture.celltypes.tsv";
-    params.legacy = true;   // the grouping the oracle produces
+    params.mode = Mode::legacy;   // the grouping the oracle produces
     Progress progress;
     std::vector<Tint> tints;
     for_each_tint(params, bam, cts, progress, [&](Tint&& t) {
@@ -92,7 +92,7 @@ TEST_CASE("isoforms: capped rounds keep reads disjoint and isoforms supported" *
     PeelStats stats;
     for (const Tint& t : tints) {
         std::vector<uint8_t> seen(t.reads.size(), 0);
-        for (const Isoform& i : get_isoforms(t, iso, *solver, cts, stats)) {
+        for (const Isoform& i : get_isoforms(t, iso, Mode::current, *solver, cts, stats)) {
             CHECK(i.read_pos.size() >= static_cast<size_t>(iso.min_read_support));
             for (const uint32_t p : i.read_pos) {
                 REQUIRE(p < t.reads.size());

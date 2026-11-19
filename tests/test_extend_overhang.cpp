@@ -81,7 +81,7 @@ TEST_CASE("keep_short_overhangs: the overhang read joins the spliced isoform") {
     const CellTypeTable cts;
     const auto solver = make_solver(SolverKind::highs);
     PeelStats st;
-    const std::vector<Isoform> isos = get_isoforms(t, IsoformParams{}, *solver, cts, st);
+    const std::vector<Isoform> isos = get_isoforms(t, IsoformParams{}, Mode::current, *solver, cts, st);
     REQUIRE(isos.size() == 1);
     CHECK(isos[0].read_pos == std::vector<uint32_t>{0, 1, 2, 4});   // S x3 and O
     REQUIRE(isos[0].exons.size() == 2);
@@ -95,9 +95,7 @@ TEST_CASE("keep_short_overhangs: --legacy leaves the overhang read unassigned (P
     const CellTypeTable cts;
     const auto solver = make_solver(SolverKind::highs);
     PeelStats st;
-    IsoformParams legacy;
-    legacy.legacy = true;
-    const std::vector<Isoform> isos = get_isoforms(t, legacy, *solver, cts, st);
+    const std::vector<Isoform> isos = get_isoforms(t, IsoformParams{}, Mode::legacy, *solver, cts, st);
     REQUIRE(isos.size() == 1);
     CHECK(isos[0].read_pos == std::vector<uint32_t>{0, 1, 2});
     REQUIRE(isos[0].exons.size() == 2);

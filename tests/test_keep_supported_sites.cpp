@@ -60,10 +60,8 @@ Tint read_end_tint(bool short_3p) {
 std::vector<Isoform> run(const Tint& t, bool legacy) {
     const CellTypeTable cts;
     const auto solver = make_solver(SolverKind::highs);
-    IsoformParams p;
-    p.legacy = legacy;
     PeelStats st;
-    return get_isoforms(t, p, *solver, cts, st);
+    return get_isoforms(t, IsoformParams{}, legacy ? Mode::legacy : Mode::current, *solver, cts, st);
 }
 
 Exons exons_of(const Isoform& iso) {

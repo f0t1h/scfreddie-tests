@@ -193,7 +193,7 @@ TEST_CASE("run --legacy does not read the tags and writes no molecule_support") 
     const testutil::TempBam tagged("molecule_support_legacy", two_isoforms());
     const testutil::TempBam untagged("molecule_support_legacy_untagged", without_tags());
     PipelineParams params;
-    params.legacy = true;
+    params.mode = Mode::legacy;
     const RunOutput with = run(tagged.path(), params);
     const RunOutput without = run(untagged.path(), params);
     CHECK(transcript_attributes(with.gtf).size() == 2);

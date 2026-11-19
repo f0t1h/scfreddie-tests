@@ -141,21 +141,21 @@ TEST_CASE("BlockGraph::build lists a block once for a read with several exons in
 TEST_CASE("partition_group: a read links every block it covers") {
     const std::vector<Read> reads = {make_read(0, {{0, 100}}), make_read(1, {{200, 300}}), make_read(2, {{400, 500}}),
                                      make_read(3, {{0, 100}, {200, 300}, {400, 500}})};
-    CHECK(groups_of(freddie::partition_group(reads, freddie::TintParams{})) ==
+    CHECK(groups_of(freddie::partition_group(reads, freddie::Mode::current)) ==
           std::vector<std::vector<uint32_t>>({{0, 1, 2, 3}}));
 }
 
 TEST_CASE("partition_group: links chain through reads that share a block") {
     const std::vector<Read> reads = {make_read(0, {{0, 100}, {200, 300}}), make_read(1, {{200, 300}, {400, 500}}),
                                      make_read(2, {{400, 500}, {600, 700}}), make_read(3, {{900, 1000}})};
-    CHECK(groups_of(freddie::partition_group(reads, freddie::TintParams{})) ==
+    CHECK(groups_of(freddie::partition_group(reads, freddie::Mode::current)) ==
           std::vector<std::vector<uint32_t>>({{0, 1, 2}, {3}}));
 }
 
 TEST_CASE("partition_group: a block lying between two linked blocks stays apart unless a read covers it") {
     const std::vector<Read> reads = {make_read(0, {{0, 100}, {400, 500}}), make_read(1, {{200, 300}}),
                                      make_read(2, {{400, 500}})};
-    CHECK(groups_of(freddie::partition_group(reads, freddie::TintParams{})) ==
+    CHECK(groups_of(freddie::partition_group(reads, freddie::Mode::current)) ==
           std::vector<std::vector<uint32_t>>({{0, 2}, {1}}));
 }
 
@@ -185,7 +185,7 @@ TEST_CASE("partition_group: tints equal the components of overlapping exons and 
         if (expected.size() > 1) {
             ++several_tints;
         }
-        CHECK(groups_of(freddie::partition_group(reads, freddie::TintParams{})) == expected);
+        CHECK(groups_of(freddie::partition_group(reads, freddie::Mode::current)) == expected);
     }
     CHECK(several_tints > 50);
     CHECK(long_reads > 50);
@@ -193,7 +193,7 @@ TEST_CASE("partition_group: tints equal the components of overlapping exons and 
 
 TEST_CASE("partition_group: one bridge read links two genes into one tint (single linkage, as Python)") {
     const std::vector<Read> reads = bridge_reads();
-    CHECK(groups_of(freddie::partition_group(reads, freddie::TintParams{})) ==
+    CHECK(groups_of(freddie::partition_group(reads, freddie::Mode::current)) ==
           std::vector<std::vector<uint32_t>>({{0, 1, 2, 3, 4, 5, 6}}));
 }
 
@@ -202,13 +202,12 @@ TEST_CASE("partition_group: touching exon intervals are one block, hence one tin
     const freddie::BlockGraph g = freddie::BlockGraph::build(reads);
     REQUIRE(g.n_blocks() == 1);
     CHECK(g.blocks[0] == (Interval{0, 200}));
-    CHECK(groups_of(freddie::partition_group(reads, freddie::TintParams{})) ==
+    CHECK(groups_of(freddie::partition_group(reads, freddie::Mode::current)) ==
           std::vector<std::vector<uint32_t>>({{0, 1}}));
 }
 
 TEST_CASE("partition_group: legacy keys connectivity by the stale read idx") {
-    freddie::TintParams p;
-    p.legacy = true;
+    const freddie::Mode p = freddie::Mode::legacy;
 
     SUBCASE("colliding idx merges disjoint exons into one tint") {
         const std::vector<Read> reads = {make_read(7, {{0, 100}}), make_read(7, {{500, 600}})};
@@ -230,7 +229,7 @@ TEST_CASE("partition_group: legacy keys connectivity by the stale read idx") {
 
 TEST_CASE("OverlapGrouper groups envelopes and assigns read ids") {
     SUBCASE("fixed mode: unique monotonic ids across groups and contigs") {
-        freddie::OverlapGrouper grouper(false);
+        freddie::OverlapGrouper grouper(freddie::Mode::current);
         CHECK(!grouper.push(make_read(0, {{0, 100}})).has_value());
         CHECK(!grouper.push(make_read(1, {{50, 150}})).has_value());
         auto g = grouper.push(make_read(2, {{400, 500}}));   // gap: yields the first two
@@ -252,7 +251,7 @@ TEST_CASE("OverlapGrouper groups envelopes and assigns read ids") {
         // Group 1 is one read [0,100). Group 2 opens with B [200,205)+[300,305),
         // whose idx is the OLD group size (1) + base (0), and continues with C
         // [206,210), whose idx is group size (1) + base (0): the same value.
-        freddie::OverlapGrouper grouper(true);
+        freddie::OverlapGrouper grouper(freddie::Mode::legacy);
         CHECK(!grouper.push(make_read(0, {{0, 100}})).has_value());
         auto first = grouper.push(make_read(1, {{200, 205}, {300, 305}}));
         REQUIRE(first.has_value());
@@ -266,8 +265,7 @@ TEST_CASE("OverlapGrouper groups envelopes and assigns read ids") {
         CHECK((*second)[1].idx == 1);
         // The colliding pair becomes one legacy tint although B (blocks 0 and 2)
         // and C (block 1) never share an exon.
-        freddie::TintParams p;
-        p.legacy = true;
+        const freddie::Mode p = freddie::Mode::legacy;
         CHECK(groups_of(freddie::partition_group(*second, p)) ==
               std::vector<std::vector<uint32_t>>({{0, 1}}));
         // The next contig's base advanced by the whole previous contig (3 reads).

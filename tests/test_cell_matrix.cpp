@@ -278,7 +278,7 @@ TEST_CASE("write_cell_matrix refuses the --legacy tints") {
     BamReader bam(tmp.path());
     PipelineParams params;
     params.bam = tmp.path();
-    params.legacy = true;
+    params.mode = Mode::legacy;
     Progress progress;
     CHECK_THROWS_AS((void)write_cell_matrix(params, bam, progress, tmp.dir() / "out"), std::invalid_argument);
 }
