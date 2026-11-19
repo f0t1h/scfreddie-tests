@@ -88,7 +88,7 @@ TEST_CASE("cell types by barcode: each read has those of its barcode, none witho
         write_file(tmp.dir() / "reads.tsv", kReadTable);
         PipelineParams params;
         params.bam = tmp.path();
-        params.read.cb_tag = tag;
+        params.read.cb_tag = TagName(tag);
 
         const std::map<std::string, std::string> expected{
             {"a1", "A"}, {"a2", "A"}, {"a3", "A"}, {"a4", "A"}, {"b1", "B,C"}, {"b2", "B,C"},
