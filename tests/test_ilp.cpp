@@ -73,7 +73,7 @@ TEST_CASE("ilp: hand-built knapsack solves to Optimal with correct values") {
 
     const std::unique_ptr<Solver> solver = make_solver(SolverKind::highs);
     const SolveResult r = solver->solve(std::move(m), SolveOptions{});
-    CHECK(r.status == SolveStatus::Optimal);
+    CHECK(r.status == SolveStatus::optimal);
     CHECK(r.values[static_cast<size_t>(x0)] == doctest::Approx(1.0));
     CHECK(r.values[static_cast<size_t>(x1)] == doctest::Approx(1.0));
     CHECK(r.objective == doctest::Approx(-13.0));
@@ -87,7 +87,7 @@ TEST_CASE("ilp: infeasible model reports Infeasible") {
 
     const std::unique_ptr<Solver> solver = make_solver(SolverKind::highs);
     const SolveResult r = solver->solve(std::move(m), SolveOptions{});
-    CHECK(r.status == SolveStatus::Infeasible);
+    CHECK(r.status == SolveStatus::infeasible);
 }
 
 TEST_CASE("ilp: HiGHS throws on an option it rejects and on a malformed model") {
@@ -120,8 +120,8 @@ TEST_CASE("ilp: compact and legacy builders reach the same optimum") {
         // Solving consumes the model; the assignment columns stay behind.
         const SolveResult rc = solver->solve(std::move(compact.model), SolveOptions{});
         const SolveResult rl = solver->solve(std::move(legacy.model), SolveOptions{});
-        REQUIRE(rc.status == SolveStatus::Optimal);
-        REQUIRE(rl.status == SolveStatus::Optimal);
+        REQUIRE(rc.status == SolveStatus::optimal);
+        REQUIRE(rl.status == SolveStatus::optimal);
         // The isoform takes g0 and g1 (correcting g1's 15 bp intron over its two
         // columns); g2, g3 and g4 are recycled at max_correction_count + 1 each.
         // g3 cannot join: the only column it would add to the coverage is not
@@ -149,8 +149,8 @@ TEST_CASE("ilp: compact and legacy builders reach the same optimum") {
         BuiltIlp legacy = build_ilp_legacy(rows, cts, ignore);
         const SolveResult rc = solver->solve(std::move(compact.model), SolveOptions{});
         const SolveResult rl = solver->solve(std::move(legacy.model), SolveOptions{});
-        REQUIRE(rc.status == SolveStatus::Optimal);
-        REQUIRE(rl.status == SolveStatus::Optimal);
+        REQUIRE(rc.status == SolveStatus::optimal);
+        REQUIRE(rl.status == SolveStatus::optimal);
         CHECK(rl.objective == doctest::Approx(rc.objective));
         // Without the cell-type rows g3 joins the isoform, which is cheaper.
         CHECK(rc.objective < 14.0);

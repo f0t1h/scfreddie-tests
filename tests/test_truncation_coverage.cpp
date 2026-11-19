@@ -206,7 +206,7 @@ TEST_CASE("truncation-coverage: chained and direct forms give the same assignmen
             BuiltIlp ilp = build_ilp(rows, cts, p);
             CHECK(ilp_nonzeros(rows, cts, p) == ilp.model.n_nz());
             const SolveResult res = solver->solve(std::move(ilp.model), SolveOptions{});
-            REQUIRE(res.status == SolveStatus::Optimal);
+            REQUIRE(res.status == SolveStatus::optimal);
             objective.push_back(res.objective);
             bins.push_back(read_bins(ilp, rows, res.values));
         }

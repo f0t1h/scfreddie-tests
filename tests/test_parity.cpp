@@ -64,8 +64,8 @@ TEST_CASE("ilp: compact and legacy models agree on every fixture tint (<= 100 re
 
         const SolveResult rc = solver->solve(std::move(compact.model), SolveOptions{});
         const SolveResult rl = solver->solve(std::move(legacy.model), SolveOptions{});
-        REQUIRE(rc.status == SolveStatus::Optimal);
-        REQUIRE(rl.status == SolveStatus::Optimal);
+        REQUIRE(rc.status == SolveStatus::optimal);
+        REQUIRE(rl.status == SolveStatus::optimal);
         CHECK_MESSAGE(rc.objective == doctest::Approx(rl.objective).epsilon(1e-9), "tid ", t.tid, " reads ",
                       t.reads.size(), " compact ", rc.objective, " legacy ", rl.objective);
         ++solved;
@@ -138,7 +138,7 @@ TEST_CASE("solver: a time-limited solve returns its incumbent as Feasible" * doc
 
     const std::unique_ptr<Solver> solver = make_solver(SolverKind::highs);
     const SolveResult r = solver->solve(std::move(ilp.model), SolveOptions{.time_limit_s = 0.1});
-    REQUIRE(r.status == SolveStatus::Feasible);
+    REQUIRE(r.status == SolveStatus::feasible);
     REQUIRE(r.values.size() == n_cols);
     // Every group is assigned exactly once in the incumbent.
     for (size_t g = 0; g < rows.n_groups(); ++g) {
