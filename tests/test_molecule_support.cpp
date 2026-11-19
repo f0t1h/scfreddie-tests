@@ -141,12 +141,13 @@ TEST_CASE("append_gtf writes molecule_support and molecule_support_reads after r
                              "exon_number \"1\";\n";
 
     std::string plain;
-    append_gtf(plain, tint, iso, std::nullopt);
+    append_gtf(plain, tint, iso, gene_id(tint.contig, tint.tid), transcript_id(gene_id(tint.contig, tint.tid), iso.iid),
+               std::nullopt);
     CHECK(plain == "c\tfreddie\ttranscript\t101\t200\t.\t+\t.\tgene_id \"c_0\"; transcript_id \"c_0_0\"; read_support \"3\"; "
                    "cell_types \"NA\";\n" + exon);
 
     std::string counted;
-    append_gtf(counted, tint, iso, MoleculeSupport{1, 2});
+    append_gtf(counted, tint, iso, "c_0", "c_0_0", MoleculeSupport{1, 2});
     CHECK(counted == "c\tfreddie\ttranscript\t101\t200\t.\t+\t.\tgene_id \"c_0\"; transcript_id \"c_0_0\"; read_support \"3\"; "
                      "molecule_support \"1\"; molecule_support_reads \"2\"; cell_types \"NA\";\n" + exon);
     CHECK(without_molecule_support(counted) == plain);

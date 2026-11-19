@@ -57,5 +57,5 @@ TEST_CASE("F1: the GTF writer reports an isoform without exons instead of derefe
     t.contig = "c";
     Isoform iso;
     std::string out;
-    CHECK_THROWS_AS(append_gtf(out, t, iso, std::nullopt), std::logic_error);
+    CHECK_THROWS_AS(append_gtf(out, t, iso, "c_0", "c_0_0", std::nullopt), std::logic_error);
 }
