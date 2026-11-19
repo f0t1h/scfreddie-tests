@@ -142,7 +142,7 @@ TEST_CASE("ilp: compact and legacy builders reach the same optimum") {
         // Every group loses its type, so the legacy model falls back to Python's
         // single dummy type while the compact one drops the machinery entirely.
         IlpParams ignore = params;
-        ignore.ignore_celltype = true;
+        ignore.cell_types = CellTypes::ignore;
         const std::vector<uint32_t> ct_set(5, 0);
         const IlpRows rows = synthetic_rows(ct_set);
         BuiltIlp compact = build_ilp(rows, cts, ignore);

@@ -56,8 +56,8 @@ TEST_CASE("ilp: compact and legacy models agree on every fixture tint (<= 100 re
         read_ct_set.clear();
         for (const Read& r : t.reads) read_ct_set.push_back(r.ct_set);
 
-        const CanonMatrix cm = CanonMatrix::canonize(t.reads);
-        const IlpRows rows = IlpRows::from(cm, read_ct_set, ilp_params.ignore_celltype);
+        const CanonMatrix cm = CanonMatrix::canonize(t.reads, Overhangs::python);
+        const IlpRows rows = IlpRows::from(cm, read_ct_set, ilp_params.cell_types);
         BuiltIlp compact = build_ilp(rows, cts, ilp_params);
         BuiltIlp legacy = build_ilp_legacy(rows, cts, ilp_params);
         CHECK(ilp_nonzeros(rows, cts, ilp_params) == compact.model.n_nz());
@@ -124,8 +124,8 @@ TEST_CASE("solver: a time-limited solve returns its incumbent as Feasible" * doc
 
     std::vector<uint32_t> read_ct_set;
     for (const Read& r : t.reads) read_ct_set.push_back(r.ct_set);
-    const CanonMatrix cm = CanonMatrix::canonize(t.reads);
-    const IlpRows rows = IlpRows::from(cm, read_ct_set, false);
+    const CanonMatrix cm = CanonMatrix::canonize(t.reads, Overhangs::python);
+    const IlpRows rows = IlpRows::from(cm, read_ct_set, CellTypes::use);
     BuiltIlp ilp = build_ilp(rows, cts, IlpParams{});
     size_t heaviest = 0;
     for (size_t g = 1; g < rows.n_groups(); ++g) {

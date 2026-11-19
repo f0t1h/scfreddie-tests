@@ -63,7 +63,7 @@ const std::vector<std::pair<int32_t, int32_t>> kColumns = {{100, 200}, {200, 300
 
 TEST_CASE("keep_short_overhangs: a 5-bp intron overhang is not grown over the intron") {
     const Tint t = overhang_tint();
-    const CanonMatrix cm = CanonMatrix::canonize(t.reads, true);
+    const CanonMatrix cm = CanonMatrix::canonize(t.reads, Overhangs::keep_short);
     CHECK(ivs(cm) == kColumns);
     // States: 0 unaln, 1 intron, 3 exon. Only O's row differs from the default.
     CHECK(rows(cm) == std::vector<std::string>{"313", "313", "313", "333", "003"});
@@ -71,7 +71,7 @@ TEST_CASE("keep_short_overhangs: a 5-bp intron overhang is not grown over the in
 
 TEST_CASE("keep_short_overhangs off: Python's extension (Python behaviour)") {
     const Tint t = overhang_tint();
-    const CanonMatrix cm = CanonMatrix::canonize(t.reads);
+    const CanonMatrix cm = CanonMatrix::canonize(t.reads, Overhangs::python);
     CHECK(ivs(cm) == kColumns);
     CHECK(rows(cm) == std::vector<std::string>{"313", "313", "313", "333", "033"});
 }
