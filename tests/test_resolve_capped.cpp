@@ -78,7 +78,7 @@ size_t nonzeros(const std::vector<Read>& reads, const CellTypeTable& cts) {
         pos[i] = i;
         ct.push_back(reads[i].ct_set);
     }
-    return ilp_nonzeros(IlpRows::from(CanonMatrix::canonize(reads, pos, Overhangs::python), ct, CellTypes::use), cts,
+    return ilp_nonzeros(IlpRows::from(CanonMatrix::canonize(reads, pos), ct, CellTypes::use), cts,
                         IlpParams{});
 }
 

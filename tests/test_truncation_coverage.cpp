@@ -196,7 +196,7 @@ TEST_CASE("truncation-coverage: chained and direct forms give the same assignmen
         // The first round's model: same optimum and bins; ilp_nonzeros matches each model.
         std::vector<uint32_t> ct_set;
         for (const Read& r : t.reads) ct_set.push_back(r.ct_set);
-        const IlpRows rows = IlpRows::from(CanonMatrix::canonize(t.reads, Overhangs::python), ct_set, CellTypes::use);
+        const IlpRows rows = IlpRows::from(CanonMatrix::canonize(t.reads), ct_set, CellTypes::use);
         const auto solver = make_solver(SolverKind::highs);
         std::vector<Bins> bins;
         std::vector<double> objective;

@@ -78,7 +78,7 @@ TEST_CASE("solver: a time-limited solve returns its incumbent as Feasible" * doc
 
     std::vector<uint32_t> read_ct_set;
     for (const Read& r : t.reads) read_ct_set.push_back(r.ct_set);
-    const CanonMatrix cm = CanonMatrix::canonize(t.reads, Overhangs::python);
+    const CanonMatrix cm = CanonMatrix::canonize(t.reads);
     const IlpRows rows = IlpRows::from(cm, read_ct_set, CellTypes::use);
     BuiltIlp ilp = build_ilp(rows, cts, IlpParams{});
     size_t heaviest = 0;

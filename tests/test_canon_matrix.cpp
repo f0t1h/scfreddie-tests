@@ -1,7 +1,5 @@
-// Unit tests for freddie::CanonMatrix (Python segment.CanonIntervals on a
-// column-major N x M matrix). Every expected matrix/interval below was produced by
-// the reference implementation (original-implementation/freddie/segment.py) on the
-// same read sets, and the port reproduces them byte-for-byte.
+// Unit tests for freddie::CanonMatrix (canonical segmentation of a read set on a
+// column-major N x M matrix).
 
 #include <array>
 #include <cstdint>
@@ -95,7 +93,7 @@ TEST_CASE("CanonMatrix construction: breakpoints and per-read states") {
     Reads r;
     r.add({{100, 300}, {500, 600}});
     r.add({{200, 300}, {500, 600}});
-    const CanonMatrix cm(r.store, Overhangs::python);
+    const CanonMatrix cm(r.store);
 
     REQUIRE(cm.n_reads() == 2);
     REQUIRE(iv_strs(cm) ==
@@ -115,7 +113,7 @@ TEST_CASE("CanonMatrix: rows are the reads at `positions`, in that order") {
     r.add({{100, 300}});           // 0: not selected
     r.add({{100, 200}, {400, 500}});  // 1
     r.add({{400, 500}});           // 2
-    const CanonMatrix cm(r.store, std::vector<uint32_t>{2, 1}, Overhangs::python);
+    const CanonMatrix cm(r.store, std::vector<uint32_t>{2, 1});
 
     REQUIRE(cm.n_reads() == 2);
     // Read 0 is absent, so 300 is not a breakpoint and its column does not exist.
@@ -130,7 +128,7 @@ TEST_CASE("CanonMatrix: interval exactly spanning another read's splice gap") {
     Reads r;
     r.add({{100, 300}});
     r.add({{150, 200}});
-    const CanonMatrix cm(r.store, Overhangs::python);
+    const CanonMatrix cm(r.store);
     REQUIRE(iv_strs(cm) ==
             std::vector<std::string>{"100-150", "150-200", "200-300"});
     REQUIRE(rows(cm) == std::vector<std::string>{"333", "030"});
@@ -143,7 +141,7 @@ TEST_CASE("CanonMatrix::extend") {
     SUBCASE("read ending where another read continues exonic is extended") {
         r.add({{100, 200}});  // A: ends at the column boundary
         r.add({{100, 300}});  // B: exonic across both columns, no intron starts
-        CanonMatrix cm(r.store, Overhangs::python);
+        CanonMatrix cm(r.store);
         cm.extend();
         REQUIRE(rows(cm) == std::vector<std::string>{"33", "33"});
         REQUIRE(counts(cm, 1) == Counts{2, 0});
@@ -152,7 +150,7 @@ TEST_CASE("CanonMatrix::extend") {
     SUBCASE("a new exon starting on `next` blocks the extension") {
         r.add({{100, 200}});  // A: would extend past its 3' end...
         r.add({{200, 300}});  // B: ...but B starts a fresh exon exactly there
-        CanonMatrix cm(r.store, Overhangs::python);
+        CanonMatrix cm(r.store);
         cm.extend();
         REQUIRE(rows(cm) == std::vector<std::string>{"30", "03"});
         require_invariants(cm);
@@ -161,7 +159,7 @@ TEST_CASE("CanonMatrix::extend") {
         r.add({{100, 200}});                       // A: candidate to extend right
         r.add({{100, 200}, {300, 400}});           // C: intron [200,300) starts at boundary
         r.add({{100, 300}});                       // D: keeps `next` exonic
-        CanonMatrix cm(r.store, Overhangs::python);
+        CanonMatrix cm(r.store);
         REQUIRE(iv_strs(cm) ==
                 std::vector<std::string>{"100-200", "200-300", "300-400"});
         cm.extend();
@@ -176,7 +174,7 @@ TEST_CASE("CanonMatrix::extend") {
         r.add({{100, 205}});
         r.add({{100, 203}});
         r.add({{205, 210}});
-        CanonMatrix cm(r.store, Overhangs::python);
+        CanonMatrix cm(r.store);
         REQUIRE(iv_strs(cm) == std::vector<std::string>{"100-200", "200-203",
                                                         "203-205", "205-210"});
         REQUIRE(rows(cm) == std::vector<std::string>{"3000", "3330", "3300", "0003"});
@@ -191,7 +189,7 @@ TEST_CASE("CanonMatrix::extend") {
         r.add({{100, 205}});
         r.add({{100, 203}});
         r.add({{205, 210}});
-        CanonMatrix cm(r.store, Overhangs::python);
+        CanonMatrix cm(r.store);
         cm.extend();
         REQUIRE(rows(cm) == std::vector<std::string>{"3000", "3330", "3330", "0003"});
     }
@@ -200,7 +198,7 @@ TEST_CASE("CanonMatrix::extend") {
         r.add({{100, 205}});
         r.add({{100, 203}});
         r.add({{205, 210}});
-        CanonMatrix cm(r.store, Overhangs::python);
+        CanonMatrix cm(r.store);
         cm.extend();
         REQUIRE(rows(cm) == std::vector<std::string>{"3330", "3330", "3330", "0003"});
         require_invariants(cm);
@@ -214,7 +212,7 @@ TEST_CASE("CanonMatrix::compress merges identical adjacent columns") {
     r.add({{100, 200}});
     r.add({{100, 300}});
     r.add({{400, 500}});
-    CanonMatrix cm(r.store, Overhangs::python);
+    CanonMatrix cm(r.store);
     REQUIRE(iv_strs(cm) ==
             std::vector<std::string>{"100-200", "200-300", "300-400", "400-500"});
     cm.extend();
@@ -241,7 +239,7 @@ TEST_CASE("CanonMatrix::pop") {
         r.add({{0, 200}});
         r.add({{0, 100}});
         r.add({{103, 200}});
-        CanonMatrix cm(r.store, Overhangs::python);
+        CanonMatrix cm(r.store);
         cm.pop(10);
         REQUIRE(iv_strs(cm) == std::vector<std::string>{"0-100", "100-200"});
         REQUIRE(rows(cm) == std::vector<std::string>{"33", "30", "03"});
@@ -255,7 +253,7 @@ TEST_CASE("CanonMatrix::pop") {
         r.add({{0, 100}});
         r.add({{103, 200}});
         r.add({{103, 200}});
-        CanonMatrix cm(r.store, Overhangs::python);
+        CanonMatrix cm(r.store);
         cm.pop(10);
         REQUIRE(iv_strs(cm) == std::vector<std::string>{"0-103", "103-200"});
         REQUIRE(rows(cm) == std::vector<std::string>{"33", "30", "03", "03"});
@@ -271,7 +269,7 @@ TEST_CASE("CanonMatrix::pop") {
         r.add({{100, 300}});
         r.add({{0, 100}});
         r.add({{104, 130}});
-        CanonMatrix cm(r.store, Overhangs::python);
+        CanonMatrix cm(r.store);
         REQUIRE(iv_strs(cm) == std::vector<std::string>{"0-100", "100-102", "102-104",
                                                         "104-130", "130-300"});
         cm.pop(10);
@@ -286,7 +284,7 @@ TEST_CASE("CanonMatrix::pop") {
         // R0 exons at 0-2/3-5/6-8 (6 exon bp vs 2 intron bp over the run), R1 spans 1-7.
         r.add({{0, 2}, {3, 5}, {6, 8}});
         r.add({{1, 7}});
-        CanonMatrix cm(r.store, Overhangs::python);
+        CanonMatrix cm(r.store);
         cm.pop(3);
         REQUIRE(iv_strs(cm) == std::vector<std::string>{"0-8"});
         REQUIRE(rows(cm) == std::vector<std::string>{"3", "3"});
@@ -296,7 +294,7 @@ TEST_CASE("CanonMatrix::pop") {
         // R0's entire 3bp exon [0,3) disappears with the column; R1's states remain.
         r.add({{0, 3}});
         r.add({{0, 100}});
-        CanonMatrix cm(r.store, Overhangs::python);
+        CanonMatrix cm(r.store);
         cm.pop(10);
         REQUIRE(iv_strs(cm) == std::vector<std::string>{"0-100"});
         REQUIRE(rows(cm) == std::vector<std::string>{"0", "3"});
@@ -306,7 +304,7 @@ TEST_CASE("CanonMatrix::pop") {
     SUBCASE("last column is absorbed by its only neighbour") {
         r.add({{97, 100}});
         r.add({{0, 100}});
-        CanonMatrix cm(r.store, Overhangs::python);
+        CanonMatrix cm(r.store);
         cm.pop(10);
         REQUIRE(iv_strs(cm) == std::vector<std::string>{"0-100"});
         REQUIRE(rows(cm) == std::vector<std::string>{"0", "3"});
@@ -314,7 +312,7 @@ TEST_CASE("CanonMatrix::pop") {
     }
     SUBCASE("single interval: pop is a no-op") {
         r.add({{0, 100}});
-        CanonMatrix cm(r.store, Overhangs::python);
+        CanonMatrix cm(r.store);
         cm.pop(10);
         REQUIRE(iv_strs(cm) == std::vector<std::string>{"0-100"});
         REQUIRE(rows(cm) == std::vector<std::string>{"3"});
@@ -332,7 +330,7 @@ TEST_CASE("CanonMatrix::canonize") {
         r.add({{1000, 1200}, {1500, 1600}});
         r.add({{1005, 1200}, {1500, 1610}});
         r.add({{1000, 1195}, {1500, 1610}});
-        const CanonMatrix cm = CanonMatrix::canonize(r.store, Overhangs::python);
+        const CanonMatrix cm = CanonMatrix::canonize(r.store);
         REQUIRE(iv_strs(cm) ==
                 std::vector<std::string>{"1000-1200", "1200-1500", "1500-1610"});
         REQUIRE(rows(cm) ==
@@ -345,7 +343,7 @@ TEST_CASE("CanonMatrix::canonize") {
     SUBCASE("a read nested inside another's exon is stretched to the full span") {
         r.add({{100, 300}});
         r.add({{150, 200}});
-        const CanonMatrix cm = CanonMatrix::canonize(r.store, Overhangs::python);
+        const CanonMatrix cm = CanonMatrix::canonize(r.store);
         REQUIRE(iv_strs(cm) == std::vector<std::string>{"100-300"});
         REQUIRE(rows(cm) == std::vector<std::string>{"3", "3"});
         require_invariants(cm);
@@ -353,7 +351,7 @@ TEST_CASE("CanonMatrix::canonize") {
     SUBCASE("single short-gap read keeps its own intron") {
         // the 50bp gap [150,200) is not short (<10 never applies); nothing to merge
         r.add({{100, 150}, {200, 250}});
-        const CanonMatrix cm = CanonMatrix::canonize(r.store, Overhangs::python);
+        const CanonMatrix cm = CanonMatrix::canonize(r.store);
         REQUIRE(iv_strs(cm) ==
                 std::vector<std::string>{"100-150", "150-200", "200-250"});
         REQUIRE(rows(cm) == std::vector<std::string>{"313"});
@@ -362,7 +360,7 @@ TEST_CASE("CanonMatrix::canonize") {
     SUBCASE("identical reads stay one exon; tails are reported per side") {
         r.add({{100, 300}}, right_tail(5));
         r.add({{100, 300}});
-        const CanonMatrix cm = CanonMatrix::canonize(r.store, Overhangs::python);
+        const CanonMatrix cm = CanonMatrix::canonize(r.store);
         REQUIRE(iv_strs(cm) == std::vector<std::string>{"100-300"});
         REQUIRE(rows(cm) == std::vector<std::string>{"3", "3"});
         REQUIRE(cm.has_tail(0, Side::right));
@@ -372,7 +370,7 @@ TEST_CASE("CanonMatrix::canonize") {
         require_invariants(cm);
     }
     SUBCASE("no reads yields an empty matrix") {
-        const CanonMatrix cm = CanonMatrix::canonize({}, Overhangs::python);
+        const CanonMatrix cm = CanonMatrix::canonize({});
         REQUIRE(cm.n_reads() == 0);
         REQUIRE(cm.n_intervals() == 0);
     }
