@@ -1,4 +1,5 @@
-// Regression tests for audit/REVIEW_baseline.md F1/F3 (exon-less reads).
+// Regression tests for audit/REVIEW_baseline.md F1/F3 (exon-less reads), and the "NA"
+// cell type of an isoform.
 #include <array>
 #include <cstdint>
 #include <filesystem>
@@ -58,4 +59,16 @@ TEST_CASE("F1: the GTF writer reports an isoform without exons instead of derefe
     Isoform iso;
     std::string out;
     CHECK_THROWS_AS(append_gtf(out, t, iso, "c_0", "c_0_0", std::nullopt), std::logic_error);
+}
+
+TEST_CASE("make_isoform lists NA only when one of its reads has no cell type") {
+    const CellTypeTable cts = two_types();
+    Tint t;
+    t.contig = "c";
+    t.reads = {mk("ra", {{100, 200}}, cts.set_of("ra")), mk("rb", {{100, 200}}, cts.set_of("rb")),
+               mk("rx", {{100, 200}})};
+    using Names = std::vector<std::string_view>;
+    CHECK(make_isoform(t, {0, 1}, 0, cts).cell_types == Names{"ta", "tb"});
+    CHECK(make_isoform(t, {0, 1, 2}, 0, cts).cell_types == Names{"NA", "ta", "tb"});
+    CHECK(make_isoform(t, {2}, 0, cts).cell_types == Names{"NA"});
 }

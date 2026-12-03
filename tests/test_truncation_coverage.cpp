@@ -134,7 +134,7 @@ TEST_CASE("truncation-coverage: a cell line with only truncated reads joins the 
     REQUIRE(after.size() == 2);
     const Isoform& full = of_read(after, 0);
     CHECK(full.read_pos == range(0, 9));
-    CHECK(full.cell_types == Names{"NA", "ta", "tb"});
+    CHECK(full.cell_types == Names{"ta", "tb"});
     CHECK(exons(full) == exons(of_read(before, 0)));
     CHECK(exons(full) == kFull);
 
@@ -155,7 +155,7 @@ TEST_CASE("truncation-coverage: a read ending at an earlier tail stays strict") 
     REQUIRE(after.size() == 2);
     const Isoform& full = of_read(after, 0);
     CHECK(full.read_pos == std::vector<uint32_t>{0, 1, 2, 8, 9, 10});   // td joins
-    CHECK(full.cell_types == Names{"NA", "ta", "td"});
+    CHECK(full.cell_types == Names{"ta", "td"});
     CHECK(exons(full) == kFull);
     const Isoform& early = of_read(after, 3);   // tb stays apart, as before
     CHECK(&early != &full);
@@ -173,7 +173,7 @@ TEST_CASE("truncation-coverage: a read without a tail stays strict") {
     REQUIRE(after.size() == 2);
     const Isoform& full = of_read(after, 0);
     CHECK(full.read_pos == std::vector<uint32_t>{0, 1, 2, 8, 9, 10});   // td joins
-    CHECK(full.cell_types == Names{"NA", "ta", "td"});
+    CHECK(full.cell_types == Names{"ta", "td"});
     const Isoform& notail = of_read(after, 3);   // tb stays apart, as before
     CHECK(&notail != &full);
     CHECK(notail.read_pos == of_read(before, 3).read_pos);
