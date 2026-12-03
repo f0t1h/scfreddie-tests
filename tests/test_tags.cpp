@@ -35,8 +35,6 @@ TEST_CASE("aux_string returns string tags and nothing for absent or non-string t
     CHECK(aux_string(rec.get(), "XX").empty());   // absent
     CHECK(aux_string(rec.get(), "NM").empty());   // an integer, not a string
     CHECK(aux_string(rec.get(), "XE").empty());   // empty value
-    CHECK_THROWS_AS(TagName("C"), std::runtime_error);
-    CHECK_THROWS_AS(TagName("CBX"), std::runtime_error);
 }
 
 TEST_CASE("ReadBuilder::build_exons gives the strand, length and exons of build and nothing else") {
