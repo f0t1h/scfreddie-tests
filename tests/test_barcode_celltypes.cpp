@@ -93,7 +93,7 @@ TEST_CASE("cell types by barcode: each read has those of its barcode, none witho
         const std::map<std::string, std::string> expected{
             {"a1", "A"}, {"a2", "A"}, {"a3", "A"}, {"a4", "A"}, {"b1", "B,C"}, {"b2", "B,C"},
             {"b3", "B,C"}, {"b4", "B,C"}, {"x1", ""}, {"x2", ""}, {"u1", ""}, {"u2", ""}};
-        CHECK(cell_types_by_read(params, CellTypeTable::load(tmp.dir() / "barcodes.tsv", CellTypeKey::barcode)) ==
+        CHECK(cell_types_by_read(params, CellTypeTable::load(tmp.dir() / "barcodes.tsv", true)) ==
               expected);
         CHECK(cell_types_by_read(params, CellTypeTable::load(tmp.dir() / "reads.tsv")) == expected);
     }
