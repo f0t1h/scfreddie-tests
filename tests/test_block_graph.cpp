@@ -190,7 +190,7 @@ TEST_CASE("partition_group: tints equal the components of overlapping exons and 
     CHECK(long_reads > 50);
 }
 
-TEST_CASE("partition_group: one bridge read links two genes into one tint (single linkage, as Python)") {
+TEST_CASE("partition_group: one bridge read links two genes into one tint (single linkage)") {
     const std::vector<Read> reads = bridge_reads();
     CHECK(groups_of(freddie::partition_group(reads)) ==
           std::vector<std::vector<uint32_t>>({{0, 1, 2, 3, 4, 5, 6}}));

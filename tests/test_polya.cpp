@@ -39,7 +39,7 @@ TEST_CASE("find_longest_polya keeps one run across a single mismatch") {
 TEST_CASE("find_longest_polya takes the last index among equal maxima") {
     // Scores for 'A' over AAACAACC: 1 2 3 1 2 3 1 0. The run is [0,7); score 3
     // is reached at idx 2 and again at idx 5, so the run extent is
-    // [0, 5+1) = length 6, not 3 (Python max over (score, idx) pairs).
+    // [0, 5+1) = length 6, not 3.
     CHECK(f("AAACAACC", 6) == PolyATail{0, 6, 2});
     // Same sequence below the threshold: no tail reported.
     CHECK(f("AAACAACC", 10) == PolyATail{8, 0, 0});

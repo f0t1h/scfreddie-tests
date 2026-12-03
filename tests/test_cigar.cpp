@@ -36,9 +36,9 @@ std::vector<CigarOp> with(O cls, int32_t len) { return {{cls, len}}; }
 }  // namespace
 
 TEST_CASE("canonize_cigar merges and orders non-both runs") {
-    // 10M 20I 5D 5I 5D 10M -> both10, target10, query25, both10 (reference
-    // Python value; run groups emit sorted by class: both, then target, then
-    // query, so the middle D/I group becomes target before query).
+    // 10M 20I 5D 5I 5D 10M -> both10, target10, query25, both10: run groups emit
+    // sorted by class: both, then target, then query, so the middle D/I group
+    // becomes target before query.
     const auto out = canon({op(0, 10), op(1, 20), op(2, 5), op(1, 5),
                             op(2, 5), op(0, 10)});
     const std::vector<CigarOp> expected{{O::both, 10}, {O::target, 10},
