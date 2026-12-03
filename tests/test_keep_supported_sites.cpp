@@ -1,7 +1,7 @@
 // Alternative splice sites (QUIRKS alt-splice-sites): two read junctions sharing one end, each
 // used by --min-read-support reads, other ends within --max-correction-len: reads of one are not
 // corrected onto the other. A supported alternative 3' splice site 12 bp from the main one is
-// called as its own isoform (Python, --legacy, absorbs it); 3-bp donor jitter, 3' read ends
+// called as its own isoform; 3-bp donor jitter, 3' read ends
 // 12 bp short of the others and 5' ends overhanging 12 bp into an intron are not split off.
 #include <algorithm>
 #include <cstdint>
@@ -57,11 +57,11 @@ Tint read_end_tint(bool short_3p) {
     return t;
 }
 
-std::vector<Isoform> run(const Tint& t, bool legacy) {
+std::vector<Isoform> run(const Tint& t) {
     const CellTypeTable cts;
     const auto solver = make_solver(SolverKind::highs);
     PeelStats st;
-    return get_isoforms(t, IsoformParams{}, legacy ? Mode::legacy : Mode::current, *solver, cts, st);
+    return get_isoforms(t, IsoformParams{}, *solver, cts, st);
 }
 
 Exons exons_of(const Isoform& iso) {
@@ -84,15 +84,8 @@ std::vector<uint32_t> iota_vec(uint32_t a, uint32_t b) {
 
 }  // namespace
 
-TEST_CASE("near-sibling: --legacy absorbs a supported alternative acceptor 12 bp away") {
-    const std::vector<Isoform> isos = run(near_sibling_tint(3), true);
-    REQUIRE(isos.size() == 1);
-    CHECK(exons_of(isos[0]) == kMain);
-    CHECK(sorted_reads(isos[0]) == iota_vec(0, 13));
-}
-
-TEST_CASE("near-sibling: the default calls the alternative acceptor, not the donor jitter") {
-    const std::vector<Isoform> isos = run(near_sibling_tint(3), false);
+TEST_CASE("near-sibling: the alternative acceptor is called, not the donor jitter") {
+    const std::vector<Isoform> isos = run(near_sibling_tint(3));
     REQUIRE(isos.size() == 2);
     // The main isoform only loses the alternative reads; the 3-bp jittered donors stay in it
     // (canonization removes the 3-bp interval).
@@ -103,23 +96,21 @@ TEST_CASE("near-sibling: the default calls the alternative acceptor, not the don
 }
 
 TEST_CASE("near-sibling: an alternative acceptor below --min-read-support stays absorbed") {
-    for (const bool legacy : {true, false}) {
-        const std::vector<Isoform> isos = run(near_sibling_tint(2), legacy);
-        REQUIRE(isos.size() == 1);
-        CHECK(exons_of(isos[0]) == kMain);
-        CHECK(sorted_reads(isos[0]) == iota_vec(0, 12));
-    }
+    const std::vector<Isoform> isos = run(near_sibling_tint(2));
+    REQUIRE(isos.size() == 1);
+    CHECK(exons_of(isos[0]) == kMain);
+    CHECK(sorted_reads(isos[0]) == iota_vec(0, 12));
 }
 
 TEST_CASE("near-sibling: 3' read ends 12 bp short are not a supported site") {
-    const std::vector<Isoform> isos = run(read_end_tint(true), false);
+    const std::vector<Isoform> isos = run(read_end_tint(true));
     REQUIRE(isos.size() == 1);
     CHECK(exons_of(isos[0]) == kMain);
     CHECK(sorted_reads(isos[0]) == iota_vec(0, 13));
 }
 
 TEST_CASE("near-sibling: 5' ends overhanging 12 bp into an intron are not a supported site") {
-    const std::vector<Isoform> isos = run(read_end_tint(false), false);
+    const std::vector<Isoform> isos = run(read_end_tint(false));
     REQUIRE(isos.size() == 1);
     CHECK(exons_of(isos[0]) == kMain);
     CHECK(sorted_reads(isos[0]) == iota_vec(0, 13));

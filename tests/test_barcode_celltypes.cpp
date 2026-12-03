@@ -133,7 +133,7 @@ TEST_CASE("run reports how many reads have cell types from their barcode") {
     CHECK(slurp(err).find("cell types: 8 of 12 reads have one (by barcode tag CB)") != std::string::npos);
 }
 
-TEST_CASE("--barcode-to-celltypes excludes --rname-to-celltypes and --legacy and needs an existing file") {
+TEST_CASE("--barcode-to-celltypes excludes --rname-to-celltypes and needs an existing file") {
     const testutil::TempBam tmp("barcode_celltypes_refuse", reads());
     const std::filesystem::path d = tmp.dir();
     write_file(d / "barcodes.tsv", kBarcodeTable);
@@ -146,12 +146,9 @@ TEST_CASE("--barcode-to-celltypes excludes --rname-to-celltypes and --legacy and
                        err) != 0);
     CHECK(slurp(err).find("excludes") != std::string::npos);
 
-    CHECK(freddie_core(run + "--legacy --barcode-to-celltypes " + (d / "barcodes.tsv").string(), err) == 1);
-    CHECK(slurp(err).find("--barcode-to-celltypes cannot be used with --legacy") != std::string::npos);
-
     CHECK(freddie_core(run + "--barcode-to-celltypes " + (d / "missing.tsv").string(), err) != 0);
-    // run only: the other subcommands take no barcode table
-    CHECK(freddie_core("split -b " + tmp.path().string() + " --barcode-to-celltypes " + (d / "barcodes.tsv").string(),
+    // run only: putagene takes no barcode table
+    CHECK(freddie_core("putagene -b " + tmp.path().string() + " -o " + (d / "pg").string() +
+                           " --barcode-to-celltypes " + (d / "barcodes.tsv").string(),
                        err) != 0);
-    CHECK(freddie_core(run + "--legacy --rname-to-celltypes " + (d / "reads.tsv").string()) == 0);
 }

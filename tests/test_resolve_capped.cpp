@@ -112,7 +112,7 @@ Outcome run(const Tint& t, const CellTypeTable& cts, size_t cap) {
     p.max_ilp_nonzeros = cap;
     const auto solver = make_solver(SolverKind::highs);
     Outcome o;
-    o.isos = get_isoforms(t, p, Mode::current, *solver, cts, o.st);
+    o.isos = get_isoforms(t, p, *solver, cts, o.st);
     return o;
 }
 

@@ -1,5 +1,5 @@
-// No per-tint isoform cap by default: peeling stops only when the next isoform has fewer
-// than --min-read-support reads. --legacy keeps Python's cap of 20.
+// No per-tint isoform cap: peeling stops only when the next isoform has fewer than
+// --min-read-support reads.
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -51,42 +51,21 @@ Tint twenty_one_isoforms() {
 
 }  // namespace
 
-TEST_CASE("isoform-cap: the default peels the 21st supported isoform the legacy cap leaves unassigned") {
+TEST_CASE("isoform-cap: all 21 supported isoforms are peeled") {
     const Tint t = twenty_one_isoforms();
     const CellTypeTable cts = one_type();
     const auto solver = make_solver(SolverKind::highs);
 
-    PeelStats sc;   // Mode::legacy: Python's cap of 20
-    const std::vector<Isoform> a = get_isoforms(t, IsoformParams{}, Mode::legacy, *solver, cts, sc);
-    REQUIRE(a.size() == 20);
-    CHECK(sc.cap_tints == 1);
-    CHECK(sc.cap_reads == 3);         // the 21st isoform's reads, left unassigned
-
     PeelStats su;
-    const std::vector<Isoform> b = get_isoforms(t, IsoformParams{}, Mode::current, *solver, cts, su);
+    const std::vector<Isoform> b = get_isoforms(t, IsoformParams{}, *solver, cts, su);
     REQUIRE(b.size() == 21);
-    CHECK(su.cap_tints == 0);
-    CHECK(su.cap_reads == 0);
     CHECK(su.end_reads == 0);         // every read assigned
+    CHECK(su.optimal == 21);          // one ILP round per isoform
 
-    // The extra isoform is the 21st middle exon with its 3 reads.
+    // The last isoform is the 21st middle exon with its 3 reads.
     const Isoform& last = b.back();
     REQUIRE(last.exons.size() == 3);
     CHECK(last.exons[1].iv.start == 2200);
     CHECK(last.exons[1].iv.end == 2250);
     CHECK(last.read_pos.size() == 3);
-
-    // Nothing else differs on this tint: the first 20 isoforms are those of the legacy run.
-    for (size_t i = 0; i < a.size(); ++i) {
-        CAPTURE(i);
-        CHECK(b[i].read_pos == a[i].read_pos);
-        REQUIRE(b[i].exons.size() == a[i].exons.size());
-        for (size_t e = 0; e < a[i].exons.size(); ++e) {
-            CHECK(b[i].exons[e].iv.start == a[i].exons[e].iv.start);
-            CHECK(b[i].exons[e].iv.end == a[i].exons[e].iv.end);
-        }
-        CHECK(b[i].strand == a[i].strand);
-        CHECK(b[i].cell_types == a[i].cell_types);
-    }
-    CHECK(su.optimal == sc.optimal + 1);   // one extra ILP round
 }

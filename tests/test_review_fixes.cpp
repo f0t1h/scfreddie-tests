@@ -47,7 +47,7 @@ TEST_CASE("F1/F3: reads whose exons are all popped are unassigned, never an isof
     const CellTypeTable cts = two_types();
     const auto solver = make_solver(SolverKind::highs);
     PeelStats st;
-    const std::vector<Isoform> isos = get_isoforms(t, IsoformParams{}, Mode::current, *solver, cts, st);
+    const std::vector<Isoform> isos = get_isoforms(t, IsoformParams{}, *solver, cts, st);
     CHECK(isos.empty());
     CHECK(st.exonless_reads == 3);
 }

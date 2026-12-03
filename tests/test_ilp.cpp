@@ -105,7 +105,7 @@ TEST_CASE("ilp: HiGHS throws on an option it rejects and on a malformed model") 
     CHECK_THROWS_WITH_AS(solver->solve(std::move(bad), SolveOptions{}), "HiGHS rejected the model", std::runtime_error);
 }
 
-TEST_CASE("ilp: compact and legacy builders reach the same optimum") {
+TEST_CASE("ilp: optimum of a synthetic tint") {
     const CellTypeTable cts = scenario_celltypes();
     const IlpParams params;   // max_correction_len 20, max_correction_count 3
     const std::unique_ptr<Solver> solver = make_solver(SolverKind::highs);
@@ -114,46 +114,35 @@ TEST_CASE("ilp: compact and legacy builders reach the same optimum") {
         const std::vector<uint32_t> ct_set = {cts.set_of("g0"), cts.set_of("g1"), cts.set_of("g2"),
                                               cts.set_of("g3"), cts.set_of("g4")};
         const IlpRows rows = synthetic_rows(ct_set);
-        BuiltIlp compact = build_ilp(rows, cts, params);
-        BuiltIlp legacy = build_ilp_legacy(rows, cts, params);
+        BuiltIlp ilp = build_ilp(rows, cts, params);
 
         // Solving consumes the model; the assignment columns stay behind.
-        const SolveResult rc = solver->solve(std::move(compact.model), SolveOptions{});
-        const SolveResult rl = solver->solve(std::move(legacy.model), SolveOptions{});
+        const SolveResult rc = solver->solve(std::move(ilp.model), SolveOptions{});
         REQUIRE(rc.status == SolveStatus::optimal);
-        REQUIRE(rl.status == SolveStatus::optimal);
         // The isoform takes g0 and g1 (correcting g1's 15 bp intron over its two
         // columns); g2, g3 and g4 are recycled at max_correction_count + 1 each.
         // g3 cannot join: the only column it would add to the coverage is not
         // covered by any read with a cell type, which the C2IT rows forbid.
         CHECK(rc.objective == doctest::Approx(14.0));
-        CHECK(rl.objective == doctest::Approx(rc.objective));
-        const std::vector<bool> bins = assignment(compact.isoform_col, rc);
+        const std::vector<bool> bins = assignment(ilp.isoform_col, rc);
         CHECK(bins == std::vector<bool>({true, true, false, false, false}));
-        CHECK(assignment(legacy.isoform_col, rl) == bins);
 
         // Reads come back grouped, in group order then member order.
-        const Bins read_positions = read_bins(compact, rows, rc.values);
+        const Bins read_positions = read_bins(ilp, rows, rc.values);
         CHECK(read_positions.isoform == std::vector<uint32_t>({0, 7, 1}));
         CHECK(read_positions.recycle == std::vector<uint32_t>({2, 3, 4}));
     }
 
     SUBCASE("ignoring cell types") {
-        // Every group loses its type, so the legacy model falls back to Python's
-        // single dummy type while the compact one drops the machinery entirely.
+        // Every group loses its type: no cell-type rows.
         IlpParams ignore = params;
         ignore.cell_types = CellTypes::ignore;
         const std::vector<uint32_t> ct_set(5, 0);
         const IlpRows rows = synthetic_rows(ct_set);
-        BuiltIlp compact = build_ilp(rows, cts, ignore);
-        BuiltIlp legacy = build_ilp_legacy(rows, cts, ignore);
-        const SolveResult rc = solver->solve(std::move(compact.model), SolveOptions{});
-        const SolveResult rl = solver->solve(std::move(legacy.model), SolveOptions{});
+        BuiltIlp ilp = build_ilp(rows, cts, ignore);
+        const SolveResult rc = solver->solve(std::move(ilp.model), SolveOptions{});
         REQUIRE(rc.status == SolveStatus::optimal);
-        REQUIRE(rl.status == SolveStatus::optimal);
-        CHECK(rl.objective == doctest::Approx(rc.objective));
         // Without the cell-type rows g3 joins the isoform, which is cheaper.
         CHECK(rc.objective < 14.0);
-        CHECK(assignment(compact.isoform_col, rc) == assignment(legacy.isoform_col, rl));
     }
 }

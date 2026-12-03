@@ -227,7 +227,7 @@ TEST_CASE("write_cell_matrix: loci are tints, untagged reads shape tints but are
                                                     "1 2 1\n"
                                                     "2 1 2\n");
 
-    // The loci are the tints `run` and `split` make, with the same ids.
+    // The loci are the tints `run` makes, with the same ids.
     const CellTypeTable cts;
     std::vector<uint32_t> tids;
     std::vector<size_t> sizes;
@@ -270,15 +270,4 @@ TEST_CASE("write_cell_matrix fails and writes nothing when no read carries both 
     CHECK_FALSE(std::filesystem::exists(prefix.string() + ".loci.tsv"));
     CHECK_FALSE(std::filesystem::exists(prefix.string() + ".barcodes.tsv"));
     CHECK_FALSE(std::filesystem::exists(prefix.string() + ".matrix.mtx"));
-}
-
-TEST_CASE("write_cell_matrix refuses the --legacy tints") {
-    const std::string sam = std::string(kSamHeader) + sam_line("a", "chrA", 1001, "50M", 50, tags("c1", "AAAA"));
-    const testutil::TempBam tmp("cell_matrix_legacy", sam);
-    BamReader bam(tmp.path());
-    PipelineParams params;
-    params.bam = tmp.path();
-    params.mode = Mode::legacy;
-    Progress progress;
-    CHECK_THROWS_AS((void)write_cell_matrix(params, bam, progress, tmp.dir() / "out"), std::invalid_argument);
 }

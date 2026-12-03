@@ -1,5 +1,4 @@
 // The `freddie-core putagene` command line, run as a process on a small BAM.
-#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -43,14 +42,9 @@ std::string slurp(const std::filesystem::path& p) {
     return s.str();
 }
 
-size_t lines(const std::filesystem::path& p) {
-    const std::string text = slurp(p);
-    return static_cast<size_t>(std::count(text.begin(), text.end(), '\n'));
-}
-
 }  // namespace
 
-TEST_CASE("putagene writes the three files, with one locus per tint of split") {
+TEST_CASE("putagene writes the three files, one locus per tint") {
     const testutil::TempBam tmp("cli", two_tints());
     const std::string bam = tmp.path().string();
     const std::string prefix = (tmp.dir() / "out").string();
@@ -64,10 +58,6 @@ TEST_CASE("putagene writes the three files, with one locus per tint of split") {
                                            "1 1 1\n"
                                            "1 2 1\n"
                                            "2 1 1\n");
-
-    const std::string jsonl = (tmp.dir() / "tints.jsonl").string();
-    REQUIRE(freddie_core("split -b " + bam + " -o " + jsonl + " --no-progress") == 0);
-    CHECK(lines(jsonl) == lines(prefix + ".loci.tsv") - 1);
 }
 
 TEST_CASE("putagene counts a copy whose UMI was read with one error once") {
@@ -108,7 +98,7 @@ TEST_CASE("putagene needs an output prefix and has none of the removed or unrela
     const std::string with_prefix = base + " -o " + (tmp.dir() / "out").string();
     CHECK(freddie_core(base) != 0);   // no -o
     for (const char* option : {"--dedup", "--dedup-mode longest", "--use-strand", "--merge 20", "--min-locus-reads 3",
-                               "--min-mapq 0", "--legacy", "--rname-to-celltypes x.tsv", "--polyA-min-len 10", "-t 4"}) {
+                               "--min-mapq 0", "--rname-to-celltypes x.tsv", "--polyA-min-len 10", "-t 4"}) {
         CAPTURE(option);
         CHECK(freddie_core(with_prefix + " " + option) != 0);
     }

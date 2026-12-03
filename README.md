@@ -23,25 +23,8 @@ Two tests require a small fixture that is not included: a sorted, indexed `fixtu
 `fixture.celltypes.tsv`, placed in `tests/data/` or in the directory given by `-DFREDDIE_TEST_DATA_DIR`. Without
 the fixture, these tests are skipped.
 
-## Comparing with the Python implementation
-
-`tests/py_split.py`, `tests/py_canon.py` and `tests/py_run.py` run the original Python implementation of freddie
-and produce the same output as the corresponding `freddie-core split`, `canonize` and `run` commands with
-`--legacy`. Set `FREDDIE_PY_SRC` to the directory containing the Python `freddie` package, and use a Python
-environment with its dependencies:
-
-```sh
-export FREDDIE_PY_SRC=/path/to/freddie
-python tests/py_split.py -b reads.bam --rname-to-celltypes cells.tsv -o py_split.jsonl
-build/freddie-core/freddie-core split --legacy -b reads.bam --rname-to-celltypes cells.tsv -o cpp_split.jsonl
-cmp py_split.jsonl cpp_split.jsonl
-```
-
-The Python ILP is slow on large tints. Pass the same `--contig` to both `run` commands to compare one contig at a
-time.
-
 ## Layout
 
 ```
-tests/ test_*.cpp (doctest), py_*.py and oracle_common.py (Python comparison scripts)
+tests/ test_*.cpp (doctest)
 ```

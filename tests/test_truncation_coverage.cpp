@@ -97,7 +97,7 @@ constexpr TruncationCoverage kOption = TruncationCoverage::chained;
 std::vector<Isoform> run(const Tint& t, const CellTypeTable& cts, const IsoformParams& p) {
     const auto solver = make_solver(SolverKind::highs);
     PeelStats st;
-    std::vector<Isoform> isos = get_isoforms(t, p, Mode::current, *solver, cts, st);
+    std::vector<Isoform> isos = get_isoforms(t, p, *solver, cts, st);
     for (auto& iso : isos) std::ranges::sort(iso.read_pos);
     return isos;
 }

@@ -1,4 +1,4 @@
-// Short overhangs (default; Python's extend under --legacy): CanonMatrix::extend must not
+// Short overhangs (default; Overhangs::python is Python's extend): CanonMatrix::extend must not
 // grow a read's few bases of overhang into a whole intron column that other reads splice out.
 //
 // Reads (one tint, + strand):
@@ -81,25 +81,11 @@ TEST_CASE("keep_short_overhangs: the overhang read joins the spliced isoform") {
     const CellTypeTable cts;
     const auto solver = make_solver(SolverKind::highs);
     PeelStats st;
-    const std::vector<Isoform> isos = get_isoforms(t, IsoformParams{}, Mode::current, *solver, cts, st);
+    const std::vector<Isoform> isos = get_isoforms(t, IsoformParams{}, *solver, cts, st);
     REQUIRE(isos.size() == 1);
     CHECK(isos[0].read_pos == std::vector<uint32_t>{0, 1, 2, 4});   // S x3 and O
     REQUIRE(isos[0].exons.size() == 2);
     CHECK(isos[0].exons[0].iv == Interval{100, 200});
     CHECK(isos[0].exons[1].iv == Interval{300, 400});
     CHECK(st.end_reads == 1);   // R alone
-}
-
-TEST_CASE("keep_short_overhangs: --legacy leaves the overhang read unassigned (Python behaviour)") {
-    const Tint t = overhang_tint();
-    const CellTypeTable cts;
-    const auto solver = make_solver(SolverKind::highs);
-    PeelStats st;
-    const std::vector<Isoform> isos = get_isoforms(t, IsoformParams{}, Mode::legacy, *solver, cts, st);
-    REQUIRE(isos.size() == 1);
-    CHECK(isos[0].read_pos == std::vector<uint32_t>{0, 1, 2});
-    REQUIRE(isos[0].exons.size() == 2);
-    CHECK(isos[0].exons[0].iv == Interval{100, 200});
-    CHECK(isos[0].exons[1].iv == Interval{300, 400});
-    CHECK(st.end_reads == 2);   // R and O
 }

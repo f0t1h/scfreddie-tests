@@ -145,26 +145,22 @@ TEST_CASE("run_pipeline: the molecules of an isoform per barcode sum to its mole
     CHECK(isoforms[2].gtf.find("molecule_support") == std::string::npos);
 }
 
-TEST_CASE("run_pipeline keeps no molecules per barcode unless asked, and none under --legacy") {
+TEST_CASE("run_pipeline keeps no molecules per barcode unless asked") {
     const testutil::TempBam tmp("molecule_matrix_off", three_isoforms());
     BamReader bam(tmp.path());
     const CellTypeTable cts;
-    for (const bool legacy : {false, true}) {
-        PipelineParams params;
-        params.bam = tmp.path();
-        params.mode = legacy ? Mode::legacy : Mode::current;
-        params.iso.count_cell_molecules = legacy;   // asked for under --legacy: there is nothing to count
-        Progress progress;
-        size_t n = 0;
-        const BarcodeTable barcodes = run_pipeline(params, bam, cts, progress, [&](TintOutput&& t) {
-            for (const IsoformOutput& iso : t.isoforms) {
-                ++n;
-                CHECK(iso.cell_molecules.empty());
-            }
-        });
-        CHECK(n == 3);
-        CHECK(barcodes.size() == (legacy ? 0 : 2));
-    }
+    PipelineParams params;
+    params.bam = tmp.path();
+    Progress progress;
+    size_t n = 0;
+    const BarcodeTable barcodes = run_pipeline(params, bam, cts, progress, [&](TintOutput&& t) {
+        for (const IsoformOutput& iso : t.isoforms) {
+            ++n;
+            CHECK(iso.cell_molecules.empty());
+        }
+    });
+    CHECK(n == 3);
+    CHECK(barcodes.size() == 2);
 }
 
 TEST_CASE("freddie-core run --molecule-matrix-output writes the three files and leaves the GTF and read names as they are") {
@@ -212,15 +208,11 @@ TEST_CASE("freddie-core run --molecule-matrix-output with --sort-output: the row
                                         "3 2 1\n");
 }
 
-TEST_CASE("freddie-core run --molecule-matrix-output is refused with --legacy and where it cannot be written") {
+TEST_CASE("freddie-core run --molecule-matrix-output is refused where it cannot be written") {
     const testutil::TempBam tmp("molecule_matrix_refused", three_isoforms());
     const std::string bam = tmp.path().string();
     const auto out = [&](const char* name) { return (tmp.dir() / name).string(); };
 
-    CHECK(freddie_core("run -b " + bam + " -o " + out("l.gtf") + " --legacy --molecule-matrix-output " + out("l") +
-                       " --no-progress") != 0);
-    CHECK_FALSE(std::filesystem::exists(out("l.gtf")));
-    CHECK_FALSE(std::filesystem::exists(out("l.matrix.mtx")));
 
     CHECK(freddie_core("run -b " + bam + " -o " + out("d.gtf") + " --molecule-matrix-output " + out("no_such_dir/d") +
                        " --no-progress") != 0);

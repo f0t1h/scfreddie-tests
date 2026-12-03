@@ -189,19 +189,6 @@ TEST_CASE("run: the tags change nothing but the molecule_support attribute") {
     CHECK(with.readnames == without.readnames);
 }
 
-TEST_CASE("run --legacy does not read the tags and writes no molecule_support") {
-    const testutil::TempBam tagged("molecule_support_legacy", two_isoforms());
-    const testutil::TempBam untagged("molecule_support_legacy_untagged", without_tags());
-    PipelineParams params;
-    params.mode = Mode::legacy;
-    const RunOutput with = run(tagged.path(), params);
-    const RunOutput without = run(untagged.path(), params);
-    CHECK(transcript_attributes(with.gtf).size() == 2);
-    CHECK(with.gtf == without.gtf);
-    CHECK(with.readnames == without.readnames);
-    CHECK(with.reads_untagged == 0);
-}
-
 TEST_CASE("run reads other tag names") {
     const testutil::TempBam tmp("molecule_support_tags", two_isoforms("XC", "XM"));
     CHECK(run(tmp.path()).gtf.find("molecule_support") == std::string::npos);   // no CB/UB in this BAM
@@ -214,7 +201,7 @@ TEST_CASE("run reads other tag names") {
     CHECK(attrs[1].find("molecule_support") == std::string::npos);
 }
 
-TEST_CASE("freddie-core run: molecule_support by default, none under --legacy, tag options checked") {
+TEST_CASE("freddie-core run: molecule_support by default, tag options checked") {
     const testutil::TempBam tmp("molecule_support_cli", two_isoforms("XC", "XM"));
     const std::string bam = tmp.path().string();
     const auto out = [&](const char* name) { return (tmp.dir() / name).string(); };
@@ -226,11 +213,6 @@ TEST_CASE("freddie-core run: molecule_support by default, none under --legacy, t
 
     REQUIRE(freddie_core("run -b " + bam + " -o " + out("default.gtf") + " --no-progress") == 0);
     CHECK(slurp(out("default.gtf")) == without_molecule_support(slurp(out("tags.gtf"))));
-
-    REQUIRE(freddie_core("run -b " + bam + " -o " + out("legacy.gtf") + " --legacy --no-progress") == 0);
-    REQUIRE(freddie_core("run -b " + bam + " -o " + out("legacy_tags.gtf") + " --legacy --cb-tag XC --ub-tag XM --no-progress") == 0);
-    CHECK(slurp(out("legacy.gtf")).find("molecule_support") == std::string::npos);
-    CHECK(slurp(out("legacy_tags.gtf")) == slurp(out("legacy.gtf")));
 
     CHECK(freddie_core("run -b " + bam + " -o " + out("bad.gtf") + " --cb-tag XCB --no-progress") != 0);
 }
