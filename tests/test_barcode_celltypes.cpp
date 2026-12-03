@@ -15,6 +15,7 @@
 #include "celltypes.hpp"
 #include "pipeline.hpp"
 #include "sam_bam.hpp"
+#include "tints.hpp"
 
 using namespace freddie;
 
@@ -66,15 +67,14 @@ int freddie_core(const std::string& args, const std::filesystem::path& err = "/d
 // Cell types of each read of the tints, by read name.
 std::map<std::string, std::string> cell_types_by_read(const PipelineParams& params, const CellTypeTable& cts) {
     BamReader bam(params.bam);
-    Progress progress;
     std::map<std::string, std::string> out;
-    for_each_tint(params, bam, cts, progress, [&](Tint&& tint) {
+    for (const Tint& tint : testutil::tints_of(params, bam, cts)) {
         for (const Read& r : tint.reads) {
             std::string types;
             for (const uint32_t id : cts.members(r.ct_set)) types += (types.empty() ? "" : ",") + std::string(cts.name(id));
             out[r.name] = types;
         }
-    });
+    }
     return out;
 }
 

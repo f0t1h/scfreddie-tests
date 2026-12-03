@@ -21,10 +21,9 @@ using freddie::PairedInterval;
 using freddie::Partition;
 using freddie::Read;
 
-Read make_read(uint32_t idx, std::vector<std::pair<int32_t, int32_t>> exons) {
+Read make_read(uint32_t id, std::vector<std::pair<int32_t, int32_t>> exons) {
     Read r;
-    r.idx = idx;
-    r.name = "r" + std::to_string(idx);
+    r.name = "r" + std::to_string(id);
     for (auto [s, e] : exons) {
         r.exons.push_back(PairedInterval{Interval{s, e}, Interval{s, e}});
     }
@@ -206,26 +205,25 @@ TEST_CASE("partition_group: touching exon intervals are one block, hence one tin
           std::vector<std::vector<uint32_t>>({{0, 1}}));
 }
 
-TEST_CASE("OverlapGrouper groups envelopes and assigns read ids") {
-    SUBCASE("unique monotonic ids across groups and contigs") {
-        freddie::OverlapGrouper grouper;
-        CHECK(!grouper.push(make_read(0, {{0, 100}})).has_value());
-        CHECK(!grouper.push(make_read(1, {{50, 150}})).has_value());
-        auto g = grouper.push(make_read(2, {{400, 500}}));   // gap: yields the first two
-        REQUIRE(g.has_value());
-        REQUIRE(g->size() == 2);
-        CHECK((*g)[0].idx == 0);
-        CHECK((*g)[1].idx == 1);
-        auto rest = grouper.flush();
-        REQUIRE(rest.has_value());
-        REQUIRE(rest->size() == 1);
-        CHECK((*rest)[0].idx == 2);
-        // A new contig keeps counting.
-        CHECK(!grouper.push(make_read(3, {{0, 50}})).has_value());
-        auto last = grouper.flush();
-        REQUIRE(last.has_value());
-        CHECK((*last)[0].idx == 3);
-    }
+TEST_CASE("OverlapGrouper groups overlapping envelopes, per contig") {
+    freddie::OverlapGrouper grouper;
+    CHECK(!grouper.push(make_read(0, {{0, 100}})).has_value());
+    CHECK(!grouper.push(make_read(1, {{50, 150}})).has_value());
+    auto g = grouper.push(make_read(2, {{400, 500}}));   // gap: yields the first two
+    REQUIRE(g.has_value());
+    REQUIRE(g->size() == 2);
+    CHECK((*g)[0].name == "r0");
+    CHECK((*g)[1].name == "r1");
+    auto rest = grouper.flush();
+    REQUIRE(rest.has_value());
+    REQUIRE(rest->size() == 1);
+    CHECK((*rest)[0].name == "r2");
+    // A new contig opens a new group, even at a smaller position.
+    CHECK(!grouper.push(make_read(3, {{0, 50}})).has_value());
+    auto last = grouper.flush();
+    REQUIRE(last.has_value());
+    REQUIRE(last->size() == 1);
+    CHECK((*last)[0].name == "r3");
 }
 
 TEST_CASE("Partition::from_labels groups by label, ascending, dropping empty labels") {

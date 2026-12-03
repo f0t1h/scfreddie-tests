@@ -17,6 +17,7 @@
 #include "pipeline.hpp"
 #include "read.hpp"
 #include "solver.hpp"
+#include "tints.hpp"
 
 using namespace freddie;
 
@@ -33,11 +34,10 @@ TEST_CASE("isoforms: capped rounds keep reads disjoint and isoforms supported" *
     PipelineParams params;
     params.bam = FREDDIE_TEST_DATA_DIR "/fixture.bam";
     params.celltypes = FREDDIE_TEST_DATA_DIR "/fixture.celltypes.tsv";
-    Progress progress;
     std::vector<Tint> tints;
-    for_each_tint(params, bam, cts, progress, [&](Tint&& t) {
+    for (Tint& t : testutil::tints_of(params, bam, cts)) {
         if (t.reads.size() > 50 && t.reads.size() <= 200) tints.push_back(std::move(t));
-    });
+    }
     REQUIRE(!tints.empty());
 
     IsoformParams iso;
@@ -68,18 +68,17 @@ TEST_CASE("solver: a time-limited solve returns its incumbent as Feasible" * doc
     PipelineParams params;
     params.bam = FREDDIE_TEST_DATA_DIR "/fixture.bam";
     params.celltypes = FREDDIE_TEST_DATA_DIR "/fixture.celltypes.tsv";
-    Progress progress;
     std::vector<Tint> tints;
-    for_each_tint(params, bam, cts, progress, [&](Tint&& t) {
+    for (Tint& t : testutil::tints_of(params, bam, cts)) {
         if (t.reads.size() > 100 && t.reads.size() <= 200) tints.push_back(std::move(t));
-    });
+    }
     REQUIRE(!tints.empty());
     const Tint& t = tints.front();
 
     std::vector<uint32_t> read_ct_set;
     for (const Read& r : t.reads) read_ct_set.push_back(r.ct_set);
     const CanonMatrix cm = CanonMatrix::canonize(t.reads);
-    const IlpRows rows = IlpRows::from(cm, read_ct_set, CellTypes::use);
+    const IlpRows rows = IlpRows::from(cm, read_ct_set);
     BuiltIlp ilp = build_ilp(rows, cts, IlpParams{});
     size_t heaviest = 0;
     for (size_t g = 1; g < rows.n_groups(); ++g) {

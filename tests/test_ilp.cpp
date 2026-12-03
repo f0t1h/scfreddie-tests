@@ -132,17 +132,4 @@ TEST_CASE("ilp: optimum of a synthetic tint") {
         CHECK(read_positions.isoform == std::vector<uint32_t>({0, 7, 1}));
         CHECK(read_positions.recycle == std::vector<uint32_t>({2, 3, 4}));
     }
-
-    SUBCASE("ignoring cell types") {
-        // Every group loses its type: no cell-type rows.
-        IlpParams ignore = params;
-        ignore.cell_types = CellTypes::ignore;
-        const std::vector<uint32_t> ct_set(5, 0);
-        const IlpRows rows = synthetic_rows(ct_set);
-        BuiltIlp ilp = build_ilp(rows, cts, ignore);
-        const SolveResult rc = solver->solve(std::move(ilp.model), SolveOptions{});
-        REQUIRE(rc.status == SolveStatus::optimal);
-        // Without the cell-type rows g3 joins the isoform, which is cheaper.
-        CHECK(rc.objective < 14.0);
-    }
 }

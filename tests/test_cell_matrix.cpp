@@ -14,6 +14,7 @@
 #include "cell_matrix.hpp"
 #include "pipeline.hpp"
 #include "sam_bam.hpp"
+#include "tints.hpp"
 
 using namespace freddie;
 
@@ -231,10 +232,10 @@ TEST_CASE("write_cell_matrix: loci are tints, untagged reads shape tints but are
     const CellTypeTable cts;
     std::vector<uint32_t> tids;
     std::vector<size_t> sizes;
-    for_each_tint(params, bam, cts, progress, [&](Tint&& tint) {
+    for (const Tint& tint : testutil::tints_of(params, bam, cts)) {
         tids.push_back(tint.tid);
         sizes.push_back(tint.reads.size());
-    });
+    }
     CHECK(tids == std::vector<uint32_t>({0, 1, 2, 3}));
     CHECK(sizes == std::vector<size_t>({2, 4, 1, 1}));
 }

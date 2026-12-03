@@ -72,7 +72,7 @@ TEST_CASE("ReadBuilder::build_exons names the read whose CIGAR and sequence disa
     }
 }
 
-TEST_CASE("for_each_group streams the overlap groups of the selected contigs with consecutive read ids") {
+TEST_CASE("for_each_group streams the overlap groups of the selected contigs") {
     const std::string sam = std::string(kSamHeader) +
                             sam_line("a", 0, "chrA", 1001, "50M", bases(50)) + "\n" +
                             sam_line("a2", 256, "chrA", 1001, "50M", bases(50)) + "\n" +   // secondary: skipped
@@ -88,7 +88,7 @@ TEST_CASE("for_each_group streams the overlap groups of the selected contigs wit
     Progress progress;
 
     int built = 0;
-    std::vector<std::vector<uint32_t>> ids;
+    std::vector<std::vector<int32_t>> starts;
     std::vector<std::string> contigs;
     for_each_group(
         params, bam, progress,
@@ -97,22 +97,11 @@ TEST_CASE("for_each_group streams the overlap groups of the selected contigs wit
             return builder.build_exons(aln);
         },
         [&](std::vector<Read>&& group, const ContigInfo& contig) {
-            ids.emplace_back();
-            for (const Read& r : group) ids.back().push_back(r.idx);
+            starts.emplace_back();
+            for (const Read& r : group) starts.back().push_back(r.target_start());
             contigs.push_back(contig.name);
         });
     CHECK(built == 3);
-    CHECK(ids == std::vector<std::vector<uint32_t>>({{0, 1}, {2}}));
+    CHECK(starts == std::vector<std::vector<int32_t>>({{1000, 1040}, {9000}}));
     CHECK(contigs == std::vector<std::string>({"chrA", "chrA"}));
-
-    // for_each_tint is built on it: same reads, tints numbered in genome order.
-    std::vector<std::vector<std::string>> tints;
-    std::vector<uint32_t> tids;
-    for_each_tint(params, bam, cts, progress, [&](Tint&& tint) {
-        tids.push_back(tint.tid);
-        tints.emplace_back();
-        for (const Read& r : tint.reads) tints.back().push_back(r.name);
-    });
-    CHECK(tids == std::vector<uint32_t>({0, 1}));
-    CHECK(tints == std::vector<std::vector<std::string>>({{"a", "b"}, {"c"}}));
 }
