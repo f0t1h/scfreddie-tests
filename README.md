@@ -17,14 +17,16 @@ cmake --build build -j
 
 The freddie-core binary is built as well (`build/freddie-core/freddie-core`).
 
-## Fixture tests
+## Fixture
 
-Two tests require a small fixture that is not included: a sorted, indexed `fixture.bam` and its
-`fixture.celltypes.tsv`, placed in `tests/data/` or in the directory given by `-DFREDDIE_TEST_DATA_DIR`. Without
-the fixture, these tests are skipped.
+`tests/data/` holds a small fixture for `tests/test_fixture.cpp`: `fixture.bam` (207 simulated 10x alignments of
+chromosome 21 that make three tints, with its index) and `fixture.celltypes.tsv` (the cell line of each read).
+`tests/make_fixture.sh` cut it from the simulated data set and documents how.
 
 ## Layout
 
 ```
 tests/ test_*.cpp (doctest)
+tests/data/ fixture.bam, fixture.bam.bai, fixture.celltypes.tsv
+tests/make_fixture.sh
 ```

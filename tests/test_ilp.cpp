@@ -90,6 +90,60 @@ TEST_CASE("ilp: infeasible model reports Infeasible") {
     CHECK(r.status == SolveStatus::infeasible);
 }
 
+TEST_CASE("ilp: a time-limited solve returns its incumbent as Feasible") {
+    // Split 40 pseudo-random weights below 100 into two halves as evenly as possible under five
+    // weightings at once: minimize the summed distances of the chosen weights from half the total.
+    // HiGHS has an incumbent within 10 ms and has not proven optimality after 100 s.
+    constexpr size_t n_rows = 5, n_binaries = 40;
+    IlpModel m;
+    std::vector<int32_t> x(n_binaries);
+    for (int32_t& c : x) c = m.add_binary();
+    std::vector<std::vector<double>> weight(n_rows, std::vector<double>(n_binaries));
+    std::vector<double> half(n_rows);
+    std::vector<int32_t> over(n_rows), under(n_rows);
+    uint32_t state = 1;
+    for (size_t i = 0; i < n_rows; ++i) {
+        double sum = 0;
+        for (double& w : weight[i]) {
+            state = state * 1103515245u + 12345u;
+            w = (state >> 16) % 100;
+            sum += w;
+        }
+        half[i] = std::floor(sum / 2);
+        over[i] = m.add_col(0.0, IlpModel::kInf, 1.0, false);
+        under[i] = m.add_col(0.0, IlpModel::kInf, 1.0, false);
+        IlpModel::Row row = m.row();
+        for (size_t j = 0; j < n_binaries; ++j) row.put(x[j], weight[i][j]);
+        row.put(over[i], -1.0).put(under[i], 1.0).eq(half[i]);
+    }
+    // The start chooses nothing; its objective is the sum of the halves.
+    m.start_idx = x;
+    m.start_val.assign(n_binaries, 0.0);
+    const size_t n_cols = m.n_cols();
+
+    const std::unique_ptr<Solver> solver = make_solver(SolverKind::highs);
+    const SolveResult r = solver->solve(std::move(m), SolveOptions{.time_limit_s = 0.3});
+    REQUIRE(r.status == SolveStatus::feasible);
+    REQUIRE(r.values.size() == n_cols);
+    double objective = 0, start_objective = 0;
+    for (size_t i = 0; i < n_rows; ++i) {
+        double chosen = 0;
+        for (size_t j = 0; j < n_binaries; ++j) {
+            const double v = r.values[static_cast<size_t>(x[j])];
+            CHECK((std::abs(v) < 1e-6 || std::abs(v - 1) < 1e-6));
+            chosen += weight[i][j] * v;
+        }
+        const double o = r.values[static_cast<size_t>(over[i])], u = r.values[static_cast<size_t>(under[i])];
+        CHECK(o >= -1e-6);
+        CHECK(u >= -1e-6);
+        CHECK(chosen - o + u == doctest::Approx(half[i]));
+        objective += o + u;
+        start_objective += half[i];
+    }
+    CHECK(r.objective == doctest::Approx(objective));
+    CHECK(r.objective <= start_objective);
+}
+
 TEST_CASE("ilp: HiGHS throws on an option it rejects and on a malformed model") {
     const std::unique_ptr<Solver> solver = make_solver(SolverKind::highs);
     IlpModel ok;
