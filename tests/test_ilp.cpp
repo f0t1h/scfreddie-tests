@@ -144,6 +144,66 @@ TEST_CASE("ilp: a time-limited solve returns its incumbent as Feasible") {
     CHECK(r.objective <= start_objective);
 }
 
+TEST_CASE("ilp: HiGHS keeps the start on a solver that has already run for the time limit") {
+    constexpr size_t n_rows = 5, n_binaries = 40;
+    constexpr double limit = 0.3;
+    const std::unique_ptr<Solver> solver = make_solver(SolverKind::highs);
+    uint32_t state = 1;
+    const auto next = [&] { state = state * 1103515245u + 12345u; return (state >> 16) % 100; };
+
+    // First the model of the test above, which runs to the limit.
+    {
+        IlpModel m;
+        std::vector<int32_t> x(n_binaries);
+        for (int32_t& c : x) c = m.add_binary();
+        for (size_t i = 0; i < n_rows; ++i) {
+            std::vector<double> w(n_binaries);
+            double sum = 0;
+            for (double& v : w) sum += v = next();
+            const int32_t over = m.add_col(0.0, IlpModel::kInf, 1.0, false);
+            const int32_t under = m.add_col(0.0, IlpModel::kInf, 1.0, false);
+            IlpModel::Row row = m.row();
+            for (size_t j = 0; j < n_binaries; ++j) row.put(x[j], w[j]);
+            row.put(over, -1.0).put(under, 1.0).eq(std::floor(sum / 2));
+        }
+        m.start_idx = x;
+        m.start_val.assign(n_binaries, 0.0);
+        REQUIRE(solver->solve(std::move(m), SolveOptions{.time_limit_s = limit}).status == SolveStatus::feasible);
+    }
+
+    // Then, on the same solver, a model whose only known solution is its start: 40 binaries
+    // must hit five weighted sums exactly (the sums of a planted choice), and a continuous
+    // column counts the chosen ones, so the start is partial like the pipeline's. HiGHS
+    // does not find the planted choice by search within 30 s.
+    IlpModel m;
+    std::vector<int32_t> x(n_binaries);
+    for (int32_t& c : x) c = m.add_binary();
+    const int32_t count = m.add_col(0.0, IlpModel::kInf, 0.0, false);
+    std::vector<double> planted(n_binaries);
+    state = 7;
+    for (double& p : planted) p = next() % 2;
+    for (size_t i = 0; i < n_rows; ++i) {
+        double target = 0;
+        IlpModel::Row row = m.row();
+        for (size_t j = 0; j < n_binaries; ++j) {
+            const double w = next();
+            row.put(x[j], w);
+            target += w * planted[j];
+        }
+        row.eq(target);
+    }
+    {
+        IlpModel::Row row = m.row();
+        for (size_t j = 0; j < n_binaries; ++j) row.put(x[j], 1.0);
+        row.put(count, -1.0).eq(0.0);
+    }
+    m.start_idx = x;
+    m.start_val = planted;
+    const SolveResult r = solver->solve(std::move(m), SolveOptions{.time_limit_s = limit});
+    REQUIRE(r.has_solution());
+    for (size_t j = 0; j < n_binaries; ++j) CHECK(r.values[static_cast<size_t>(x[j])] == doctest::Approx(planted[j]));
+}
+
 TEST_CASE("ilp: HiGHS throws on an option it rejects and on a malformed model") {
     const std::unique_ptr<Solver> solver = make_solver(SolverKind::highs);
     IlpModel ok;
