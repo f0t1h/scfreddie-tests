@@ -1,8 +1,10 @@
 // No per-tint isoform cap: peeling stops only when the next isoform has fewer than
-// --min-read-support reads.
+// --min-read-support reads, also when the solver returns no solution.
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -49,6 +51,39 @@ Tint twenty_one_isoforms() {
     return t;
 }
 
+// A solver that never has a solution.
+class NoSolution final : public Solver {
+public:
+    SolveResult solve(IlpModel, const SolveOptions&) override { return {}; }
+};
+
+struct Unsolved {
+    std::vector<Isoform> isos;
+    PeelStats st;
+    std::string warnings;
+};
+
+// get_isoforms with NoSolution on reads without a cell line, `n[i]` of them with middle exon i.
+Unsolved peel_unsolved(const std::vector<int>& n) {
+    Tint t;
+    t.contig = "c";
+    t.tid = 7;
+    for (size_t i = 0; i < n.size(); ++i) {
+        const auto mid = static_cast<int32_t>(200 + i * 100);
+        for (int k = 0; k < n[i]; ++k) {
+            t.reads.push_back(mk("m" + std::to_string(i) + "_" + std::to_string(k), {{0, 100}, {mid, mid + 50}, {2500, 2600}}));
+        }
+    }
+    NoSolution solver;
+    Unsolved u;
+    std::ostringstream err;
+    std::streambuf* const cerr_buf = std::cerr.rdbuf(err.rdbuf());
+    u.isos = get_isoforms(t, IsoformParams{}, solver, CellTypeTable{}, u.st);
+    std::cerr.rdbuf(cerr_buf);
+    u.warnings = err.str();
+    return u;
+}
+
 }  // namespace
 
 TEST_CASE("isoform-cap: all 21 supported isoforms are peeled") {
@@ -68,4 +103,30 @@ TEST_CASE("isoform-cap: all 21 supported isoforms are peeled") {
     CHECK(last.exons[1].iv.start == 2200);
     CHECK(last.exons[1].iv.end == 2250);
     CHECK(last.read_pos.size() == 3);
+}
+
+TEST_CASE("isoform-cap: a round without a solution takes its start, the heaviest read group, and warns") {
+    const Unsolved u = peel_unsolved({5, 4, 2});
+    REQUIRE(u.isos.size() == 2);
+    CHECK(u.isos[0].read_pos == std::vector<uint32_t>{0, 1, 2, 3, 4});
+    CHECK(u.isos[1].read_pos == std::vector<uint32_t>{5, 6, 7, 8});
+    CHECK(u.isos[1].exons[1].iv.start == 300);
+    CHECK(u.st.no_solution == 2);
+    CHECK(u.st.optimal + u.st.feasible == 0);
+    CHECK(u.st.limit_too_small == 0);
+    CHECK(u.st.reads_lost == 0);
+    CHECK(u.st.end_reads == 2);   // the third group is below --min-read-support: the normal end
+    CHECK(u.warnings.find("contig c tint 7 (11 reads) round 0: the ILP returned no solution") != std::string::npos);
+    CHECK(u.warnings.find("contig c tint 7 (11 reads) round 1: the ILP returned no solution") != std::string::npos);
+    CHECK(u.warnings.find("round 2") == std::string::npos);
+}
+
+TEST_CASE("isoform-cap: a start below --min-read-support ends the tint and its reads count as left unassigned") {
+    const Unsolved u = peel_unsolved({5, 2, 2});
+    REQUIRE(u.isos.size() == 1);
+    CHECK(u.isos[0].read_pos.size() == 5);
+    CHECK(u.st.no_solution == 2);
+    CHECK(u.st.limit_too_small == 1);
+    CHECK(u.st.reads_lost == 4);
+    CHECK(u.st.end_reads == 0);
 }
