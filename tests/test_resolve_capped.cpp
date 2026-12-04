@@ -13,7 +13,9 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <iostream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -141,6 +143,19 @@ void check_same(const Tint& t, const std::vector<Isoform>& a, const std::vector<
     }
 }
 
+// HiGHS, but without a solution for the ILPs that decide set-aside reads (those whose
+// first start column, the isoform row, is forced to 1).
+class NoFollowUp final : public Solver {
+public:
+    SolveResult solve(IlpModel model, const SolveOptions& opts) override {
+        if (model.col_lb[static_cast<size_t>(model.start_idx.front())] == 1.0) return {};
+        return highs_->solve(std::move(model), opts);
+    }
+
+private:
+    std::unique_ptr<Solver> highs_ = make_solver(SolverKind::highs);
+};
+
 }  // namespace
 
 TEST_CASE("resolve-capped: a cell line whose reads cover the isoform only together joins it") {
@@ -164,6 +179,32 @@ TEST_CASE("resolve-capped: a cell line whose reads cover the isoform only togeth
     CHECK(exons_of(on.isos[0]) == kFull);   // the isoform's shape is the full-length one
     CHECK(on.st.resolve_ilps == 1);         // fits the cap in one ILP
     CHECK(on.st.split_cell_lines == 0);
+}
+
+TEST_CASE("resolve-capped: an ILP for set-aside reads without a solution adds none, is counted and warned about") {
+    const CellTypeTable cts = cell_lines();
+    Tint t = scene(cts, {"b"});
+    t.tid = 3;
+    const size_t cap = std::max(nonzeros(pick(t, {"a", "c"}), cts), nonzeros(with_isoform_row(cts, pick(t, {"b"})), cts));
+    IsoformParams p;
+    p.max_ilp_nonzeros = cap;
+    NoFollowUp solver;
+    PeelStats st;
+    std::ostringstream err;
+    std::streambuf* const cerr_buf = std::cerr.rdbuf(err.rdbuf());
+    const std::vector<Isoform> isos = get_isoforms(t, p, solver, cts, st);
+    std::cerr.rdbuf(cerr_buf);
+
+    REQUIRE(!isos.empty());
+    const std::vector<std::string> first = names(t, isos[0]);
+    CHECK(first.size() == 12);
+    CHECK(count_prefix(first, "b") == 0);
+    CHECK(st.resolve_ilps >= 1);
+    CHECK(st.resolve_no_solution == st.resolve_ilps);
+    CHECK(st.reads_added == 0);
+    CHECK(st.no_solution == 0);
+    CHECK(err.str().find("contig c tint 3 (18 reads) round 0: an ILP deciding 6 set-aside reads of the capped round "
+                         "returned no solution") != std::string::npos);
 }
 
 TEST_CASE("resolve-capped: half of a cell line's reads alone does not join") {
