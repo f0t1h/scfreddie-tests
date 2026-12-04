@@ -116,9 +116,9 @@ TEST_CASE("isoform-cap: a round without a solution takes its start, the heaviest
     CHECK(u.st.limit_too_small == 0);
     CHECK(u.st.reads_lost == 0);
     CHECK(u.st.end_reads == 2);   // the third group is below --min-read-support: the normal end
-    CHECK(u.warnings.find("contig c tint 7 (11 reads) round 0: the ILP returned no solution") != std::string::npos);
-    CHECK(u.warnings.find("contig c tint 7 (11 reads) round 1: the ILP returned no solution") != std::string::npos);
-    CHECK(u.warnings.find("round 2") == std::string::npos);
+    CHECK(u.warnings == "[freddie] warning: contig c tint 7 (11 reads): 2 ILP rounds without a solution took their "
+                        "start (the heaviest read group alone as the isoform), 0 ILPs deciding set-aside reads of "
+                        "capped rounds had no solution and added none; 0 reads left unassigned by a tint ended early\n");
 }
 
 TEST_CASE("isoform-cap: a start below --min-read-support ends the tint and its reads count as left unassigned") {
@@ -129,4 +129,7 @@ TEST_CASE("isoform-cap: a start below --min-read-support ends the tint and its r
     CHECK(u.st.limit_too_small == 1);
     CHECK(u.st.reads_lost == 4);
     CHECK(u.st.end_reads == 0);
+    CHECK(u.warnings == "[freddie] warning: contig c tint 7 (9 reads): 2 ILP rounds without a solution took their "
+                        "start (the heaviest read group alone as the isoform), 0 ILPs deciding set-aside reads of "
+                        "capped rounds had no solution and added none; 4 reads left unassigned by a tint ended early\n");
 }
