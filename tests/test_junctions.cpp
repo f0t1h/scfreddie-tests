@@ -1,11 +1,14 @@
 // `freddie-core junctions`: the BED12 junction list of the second alignment pass (primary alignments with
-// MAPQ >= 1, every N operation, transcript strand by majority, junctions without a majority not written;
-// genome order).
+// MAPQ >= 1 of one or more BAMs, pooled, every N operation, transcript strand by majority over all of them,
+// junctions without a majority not written; genome order).
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <span>
 #include <sstream>
+#include <stdexcept>
 #include <string>
+#include <vector>
 #include <sys/wait.h>
 
 #include <doctest/doctest.h>
@@ -88,13 +91,28 @@ int freddie_core(const std::string& args) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
+// A second pass over the same reference (e.g. another minimap2 preset), pooled with reads().
+std::string other_reads() {
+    std::string sam = kSamHeader;
+    sam += sam_line("breaks_tie", 0, "chrB", 1001, 60, "100M200N100M", "ts:A:+");   // tie in reads() becomes +
+    sam += sam_line("flip1", 0, "chrA", 2001, 60, "30M400N30M", "ts:A:-");          // + in reads(), - pooled
+    sam += sam_line("flip2", 16, "chrA", 2001, 60, "30M400N30M", "ts:A:+");
+    sam += sam_line("only_here", 0, "chrA", 7001, 60, "50M100N50M", "ts:A:-");
+    return sam;
+}
+
+const std::string kPooled = bed_line("chrB", 1100, 1300, 0, '+') + bed_line("chrB", 9050, 9150, 1, '+') +
+                            bed_line("chrA", 2030, 2430, 2, '-') + bed_line("chrA", 2030, 2530, 3, '-') +
+                            bed_line("chrA", 2560, 2860, 4, '-') + bed_line("chrA", 3540, 3640, 5, '-') +
+                            bed_line("chrA", 7050, 7150, 6, '-');
+
 }  // namespace
 
 TEST_CASE("write_read_junctions: introns of primary alignments with MAPQ >= 1, strand by majority, genome order") {
     const testutil::TempBam tmp("junctions", reads());
     std::ostringstream out;
     BamReader bam(tmp.path());
-    const JunctionStats s = write_read_junctions(bam, out);
+    const JunctionStats s = write_read_junctions(std::span(&bam, 1), out);
     CHECK(out.str() == kExpected);
     CHECK(s.junctions == 5);
     CHECK(s.alignments == 10);   // every primary MAPQ >= 1 alignment but `deletion`
@@ -104,8 +122,33 @@ TEST_CASE("write_read_junctions writes nothing without introns") {
     const testutil::TempBam tmp("junctions_none", std::string(kSamHeader) + sam_line("a", 0, "chrA", 1001, 60, "30M"));
     std::ostringstream out;
     BamReader bam(tmp.path());
-    CHECK(write_read_junctions(bam, out).junctions == 0);
+    CHECK(write_read_junctions(std::span(&bam, 1), out).junctions == 0);
     CHECK(out.str().empty());
+}
+
+TEST_CASE("write_read_junctions pools the BAMs: one list, strand by majority over the alignments of all") {
+    const testutil::TempBam a("junctions_pool_a", reads());
+    const testutil::TempBam b("junctions_pool_b", other_reads());
+    std::vector<BamReader> bams;
+    bams.emplace_back(a.path());
+    bams.emplace_back(b.path());
+    std::ostringstream out;
+    const JunctionStats s = write_read_junctions(bams, out);
+    CHECK(out.str() == kPooled);
+    CHECK(s.junctions == 7);
+    CHECK(s.alignments == 14);
+}
+
+TEST_CASE("write_read_junctions rejects BAMs with different contigs") {
+    const testutil::TempBam a("junctions_contigs_a", reads());
+    const testutil::TempBam b("junctions_contigs_b",
+                              "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:chrA\tLN:5000000\n@SQ\tSN:chrB\tLN:5000000\n" +
+                                  sam_line("x", 0, "chrA", 1001, 60, "30M100N30M", "ts:A:+"));
+    std::vector<BamReader> bams;
+    bams.emplace_back(a.path());
+    bams.emplace_back(b.path());
+    std::ostringstream out;
+    CHECK_THROWS_AS(write_read_junctions(bams, out), std::runtime_error);
 }
 
 TEST_CASE("freddie-core junctions writes the BED to -o or stdout and fails on a missing file") {
@@ -117,4 +160,13 @@ TEST_CASE("freddie-core junctions writes the BED to -o or stdout and fails on a 
     CHECK(slurp(bed) == kExpected);
     CHECK(slurp(stdout_bed) == kExpected);
     CHECK(freddie_core("junctions -b " + (tmp.dir() / "missing.bam").string() + " > /dev/null 2>&1") != 0);
+}
+
+TEST_CASE("freddie-core junctions pools repeated -b BAMs") {
+    const testutil::TempBam a("junctions_cli_pool_a", reads());
+    const testutil::TempBam b("junctions_cli_pool_b", other_reads());
+    const std::filesystem::path bed = a.dir() / "pooled.bed";
+    REQUIRE(freddie_core("junctions -b " + a.path().string() + " -b " + b.path().string() + " -o " + bed.string() +
+                         " 2> /dev/null") == 0);
+    CHECK(slurp(bed) == kPooled);
 }
