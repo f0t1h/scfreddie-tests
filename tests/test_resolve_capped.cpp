@@ -203,11 +203,14 @@ TEST_CASE("resolve-capped: an ILP for set-aside reads without a solution adds no
     CHECK(st.resolve_no_solution == st.resolve_ilps);
     CHECK(st.reads_added == 0);
     CHECK(st.no_solution == 0);
-    CHECK(err.str() == std::format("[freddie] warning: contig c tint 3 (18 reads): 0 ILP rounds without a solution "
-                                   "took their start (the heaviest read group alone as the isoform), {} ILPs deciding "
-                                   "set-aside reads of capped rounds had no solution and added none; 0 reads left "
-                                   "unassigned by a tint ended early\n",
-                                   st.resolve_ilps));
+    CHECK(err.str() == std::format("[freddie] warning: contig c tint 3 (18 reads): 0 ILP rounds stopped at the time "
+                                   "limit no better than their start and were solved again with the cap halved (0 "
+                                   "settled by a smaller ILP, 0 ended on one read group; 0 more ILPs; cap now {} "
+                                   "nonzeros); 0 ILP rounds without a solution took their start (the heaviest read "
+                                   "group alone as the isoform); 0 ILPs deciding set-aside reads of capped rounds "
+                                   "stopped no better than their start and {} had no solution, adding none; 0 reads "
+                                   "left unassigned by a tint ended early\n",
+                                   cap, st.resolve_ilps));
 }
 
 TEST_CASE("resolve-capped: half of a cell line's reads alone does not join") {
