@@ -1,4 +1,4 @@
-// Alternative splice sites (docs/METHOD.md): two read junctions sharing one end, each
+// Alternative splice sites: two read junctions sharing one end, each
 // used by --min-read-support reads, other ends within --max-correction-len: reads of one are not
 // corrected onto the other. A supported alternative 3' splice site 12 bp from the main one is
 // called as its own isoform; 3-bp donor jitter, 3' read ends
